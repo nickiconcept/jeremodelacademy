@@ -3,12 +3,14 @@ import { ArrowLeft, Download } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 
 export default function ClassBroadsheet({ data, className, term, session, settings, onBack, classes, onClassSelect, selectedClassId, hideExport }) {
+  const broadsheetRef = React.useRef(null);
+
   if (onClassSelect && (!selectedClassId || selectedClassId === "")) {
     return (
       <div style={{ padding: '40px 20px', textAlign: 'center', backgroundColor: 'var(--bg-surface)', borderRadius: 'var(--radius-md)' }}>
         <h3 style={{ marginBottom: '20px', color: 'var(--text-primary)' }}>Select a Class</h3>
-        <select 
-          className="form-control" 
+        <select
+          className="form-control"
           style={{ maxWidth: '300px', margin: '0 auto' }}
           value={selectedClassId || ''}
           onChange={(e) => onClassSelect && onClassSelect(e.target.value)}
@@ -32,11 +34,11 @@ export default function ClassBroadsheet({ data, className, term, session, settin
   }
 
   const subjects = data.subjects;
-  
+
   // Map backend students format to frontend rows format
   const rows = (data.rows || data.students || []).map(r => {
     if (r.full_name) return r; // Already in correct format
-    
+
     const mappedGrades = {};
     let term1TotalSum = 0;
     let term2TotalSum = 0;
@@ -69,12 +71,12 @@ export default function ClassBroadsheet({ data, className, term, session, settin
         term2TotalSum += t2;
         grandTotalSum += score;
         if (cum > 0) {
-            cumAverageSum += cum;
-            validCumCount++;
+          cumAverageSum += cum;
+          validCumCount++;
         }
       });
     }
-    
+
     return {
       full_name: r.student?.full_name || '',
       admission_number: r.student?.admission_number || '',
@@ -89,8 +91,6 @@ export default function ClassBroadsheet({ data, className, term, session, settin
     };
   });
 
-  const broadsheetRef = React.useRef(null);
-
   const handleExportPDF = () => {
     const element = broadsheetRef.current;
     if (!element) return;
@@ -100,11 +100,11 @@ export default function ClassBroadsheet({ data, className, term, session, settin
     printHeaders.forEach(el => el.style.display = 'block');
 
     const opt = {
-      margin:       0.2,
-      filename:     `Broadsheet_${String(className).replace(/\s+/g, '_')}_${String(term).replace(/\s+/g, '_')}.pdf`,
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2, useCORS: true },
-      jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+      margin: 0.2,
+      filename: `Broadsheet_${String(className).replace(/\s+/g, '_')}_${String(term).replace(/\s+/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
     };
     html2pdf().set(opt).from(element).save().then(() => {
       printHeaders.forEach(el => el.style.display = 'none');
@@ -115,7 +115,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
     if (!data || !rows || !subjects) return;
 
     let csv = '\uFEFF'; // UTF-8 BOM for Microsoft Excel compatibility
-    
+
     // Header Info
     csv += `"${(settings?.landing_school_name || 'Jere Model Academy').replace(/"/g, '""')}"\r\n`;
     csv += `"Class Results Broadsheet - ${String(className || '').replace(/"/g, '""')} (${String(term || '').replace(/"/g, '""')} - ${String(session || '').replace(/"/g, '""')})"\r\n\r\n`;
@@ -131,7 +131,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
         if (!settings?.max_ca_count || settings.max_ca_count >= 3) colCount++;
         if (!settings?.max_ca_count || settings.max_ca_count >= 4) colCount++;
         colCount += 2; // 1st term, 2nd term
-        for(let i=1; i<colCount; i++) blanks.push('');
+        for (let i = 1; i < colCount; i++) blanks.push('');
         headers1.push(sub.name, ...blanks);
       } else {
         let blanks = [];
@@ -140,7 +140,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
         if (!settings?.max_ca_count || settings.max_ca_count >= 2) colCount++;
         if (!settings?.max_ca_count || settings.max_ca_count >= 3) colCount++;
         if (!settings?.max_ca_count || settings.max_ca_count >= 4) colCount++;
-        for(let i=1; i<colCount; i++) blanks.push('');
+        for (let i = 1; i < colCount; i++) blanks.push('');
         headers1.push(sub.name, ...blanks);
       }
     });
@@ -161,7 +161,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
       if (!settings?.max_ca_count || settings.max_ca_count >= 3) headers2.push(ca3Name);
       if (!settings?.max_ca_count || settings.max_ca_count >= 4) headers2.push(ca4Name);
       headers2.push(examName);
-      
+
       if (term === '3rd Term') {
         headers2.push('3rd Term Total', '1st Term', '2nd Term', 'Cumm Avg', 'Grade');
       } else {
@@ -180,7 +180,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
 
       subjects.forEach(sub => {
         const sg = (r.grades || {})[sub.id] || {};
-        
+
         if (!settings?.max_ca_count || settings.max_ca_count >= 1) rowVals.push(sg.ca1 !== undefined && sg.ca1 !== null ? sg.ca1 : '-');
         if (!settings?.max_ca_count || settings.max_ca_count >= 2) rowVals.push(sg.ca2 !== undefined && sg.ca2 !== null ? sg.ca2 : '-');
         if (!settings?.max_ca_count || settings.max_ca_count >= 3) rowVals.push(sg.ca3 !== undefined && sg.ca3 !== null ? sg.ca3 : '-');
@@ -251,8 +251,8 @@ export default function ClassBroadsheet({ data, className, term, session, settin
           )}
           {onClassSelect && (
             <div className="no-print">
-              <select 
-                className="form-control" 
+              <select
+                className="form-control"
                 style={{ width: '250px' }}
                 value={selectedClassId || ''}
                 onChange={(e) => onClassSelect(e.target.value)}
@@ -365,49 +365,49 @@ export default function ClassBroadsheet({ data, className, term, session, settin
                     const g = row.grades[sub.id];
                     return (
                       <React.Fragment key={sIdx}>
-                          {(!settings?.max_ca_count || settings.max_ca_count >= 1) && <td>{g ? g.ca1 : 0}</td>}
-                          {(!settings?.max_ca_count || settings.max_ca_count >= 2) && <td>{g ? g.ca2 : 0}</td>}
-                          {(!settings?.max_ca_count || settings.max_ca_count >= 3) && <td>{g ? g.ca3 : 0}</td>}
-                          {(!settings?.max_ca_count || settings.max_ca_count >= 4) && <td>{g ? g.ca4 : 0}</td>}
-                          <td>{g ? g.exam : 0}</td>
-                          <td className="total-col">{g ? g.total : 0}</td>
-                          {term === '3rd Term' && (
-                            <>
-                              <td className="total-col">{g ? g.term1_total : 0}</td>
-                              <td className="total-col">{g ? g.term2_total : 0}</td>
-                              <td className="total-col" style={{ fontWeight: 'bold' }}>{g ? g.cum_average : 0}</td>
-                            </>
-                          )}
-                          <td style={{ fontWeight: 'bold' }}>{g ? (term === '3rd Term' && g.cum_grade ? g.cum_grade : g.grade) : '-'}</td>
-                        </React.Fragment>
-                      );
-                    })}
-                    {term === '3rd Term' ? (
-                      <>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
-                          {row.term1GrandTotal}
-                        </td>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
-                          {row.term2GrandTotal}
-                        </td>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
-                          {row.grandTotal}
-                        </td>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>
-                          {row.overallSum}
-                        </td>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
-                          {row.cumAverage !== undefined && row.cumAverage !== null ? row.cumAverage.toFixed(1) : 0}%
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
-                          {row.grandTotal}
-                        </td>
-                        <td style={{ fontWeight: 'bold' }}>{row.average !== undefined && row.average !== null ? row.average.toFixed(1) : 0}%</td>
-                      </>
-                    )}
+                        {(!settings?.max_ca_count || settings.max_ca_count >= 1) && <td>{g ? g.ca1 : 0}</td>}
+                        {(!settings?.max_ca_count || settings.max_ca_count >= 2) && <td>{g ? g.ca2 : 0}</td>}
+                        {(!settings?.max_ca_count || settings.max_ca_count >= 3) && <td>{g ? g.ca3 : 0}</td>}
+                        {(!settings?.max_ca_count || settings.max_ca_count >= 4) && <td>{g ? g.ca4 : 0}</td>}
+                        <td>{g ? g.exam : 0}</td>
+                        <td className="total-col">{g ? g.total : 0}</td>
+                        {term === '3rd Term' && (
+                          <>
+                            <td className="total-col">{g ? g.term1_total : 0}</td>
+                            <td className="total-col">{g ? g.term2_total : 0}</td>
+                            <td className="total-col" style={{ fontWeight: 'bold' }}>{g ? g.cum_average : 0}</td>
+                          </>
+                        )}
+                        <td style={{ fontWeight: 'bold' }}>{g ? (term === '3rd Term' && g.cum_grade ? g.cum_grade : g.grade) : '-'}</td>
+                      </React.Fragment>
+                    );
+                  })}
+                  {term === '3rd Term' ? (
+                    <>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
+                        {row.term1GrandTotal}
+                      </td>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
+                        {row.term2GrandTotal}
+                      </td>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
+                        {row.grandTotal}
+                      </td>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>
+                        {row.overallSum}
+                      </td>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
+                        {row.cumAverage !== undefined && row.cumAverage !== null ? row.cumAverage.toFixed(1) : 0}%
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td style={{ fontWeight: 'bold', backgroundColor: 'var(--primary-light)' }}>
+                        {row.grandTotal}
+                      </td>
+                      <td style={{ fontWeight: 'bold' }}>{row.average !== undefined && row.average !== null ? row.average.toFixed(1) : 0}%</td>
+                    </>
+                  )}
                   <td style={{ fontWeight: 'bold', color: row.position <= 3 ? 'var(--success)' : 'inherit' }}>
                     {row.position}
                   </td>

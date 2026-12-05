@@ -7,13 +7,17 @@ use App\Services\SchoolMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class StudentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = $this->authenticatedUser();
         abort_unless($user && in_array($user->role, ['admin', 'teacher'], true), 403);
+
+        $includePhotos = $request->boolean('include_photos');
+        $hasPhotoExpr = DB::raw("CASE WHEN users.passport_photo IS NOT NULL AND users.passport_photo != '' THEN 1 ELSE 0 END as has_passport_photo");
 
         $query = DB::table('students')
             ->join('users', 'students.id', '=', 'users.id')
@@ -22,21 +26,67 @@ class StudentController extends Controller
             ->orderBy('users.full_name');
 
         if ($user->role === 'admin') {
-            $query->select('students.*', 'users.full_name', 'users.username', 'users.passport_photo', 'classes.name as class_name');
+            $columns = ['students.*', 'users.full_name', 'users.username', 'classes.name as class_name', $hasPhotoExpr];
+            if (Schema::hasColumn('users', 'must_change_password')) {
+                $columns[] = 'users.must_change_password';
+            }
+            if ($includePhotos) {
+                $columns[] = 'users.passport_photo';
+            }
+            $query->select($columns);
         } else {
-            $query->select(
+            $columns = [
                 'students.id', 'students.class_id', 'students.admission_number', 'students.date_of_birth',
-                'students.sex', 'students.status', 'users.full_name', 'users.username', 'users.passport_photo',
-                'classes.name as class_name'
-            );
+                'students.sex', 'students.status', 'users.full_name', 'users.username',
+                'classes.name as class_name', $hasPhotoExpr,
+            ];
+            if ($includePhotos) {
+                $columns[] = 'users.passport_photo';
+            }
+            $query->select($columns);
             $formClassIds = DB::table('classes')->where('form_master_id', $user->id)->pluck('id');
             $subjectClassIds = DB::table('class_subjects')->where('teacher_id', $user->id)->pluck('class_id');
             $query->whereIn('students.class_id', $formClassIds->merge($subjectClassIds)->unique());
         }
 
-        $students = $query->get();
+        // Convert to plain array before JSON encoding to avoid Laravel Collection memory duplication.
+        $students = $query->get()->values()->all();
 
         return response()->json($students);
+    }
+
+    public function photos(Request $request)
+    {
+        $user = $this->authenticatedUser();
+        abort_unless($user && in_array($user->role, ['admin', 'teacher'], true), 403);
+
+        $ids = collect(explode(',', (string) $request->query('ids', '')))
+            ->map(fn ($id) => (int) trim($id))
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all();
+
+        if (empty($ids)) {
+            return response()->json((object) []);
+        }
+
+        $query = DB::table('students')
+            ->join('users', 'students.id', '=', 'users.id')
+            ->whereIn('students.id', $ids)
+            ->whereNotNull('users.passport_photo')
+            ->where('users.passport_photo', '!=', '');
+
+        if ($user->role === 'teacher') {
+            $formClassIds = DB::table('classes')->where('form_master_id', $user->id)->pluck('id');
+            $subjectClassIds = DB::table('class_subjects')->where('teacher_id', $user->id)->pluck('class_id');
+            $query->whereIn('students.class_id', $formClassIds->merge($subjectClassIds)->unique());
+        }
+
+        $photos = $query->pluck('users.passport_photo', 'students.id')->all();
+
+        return response()->json((object) $photos);
     }
 
     public function show($id)

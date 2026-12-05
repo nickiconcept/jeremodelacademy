@@ -1,4 +1,4 @@
-﻿import TimetableViewer from '../components/TimetableViewer';
+import TimetableViewer from '../components/TimetableViewer';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../utils/api';
@@ -189,6 +189,19 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       const allStudents = await api.getStudents();
       const classStudents = allStudents.filter(s => s.class_id === classId);
       setFormClassStudents(classStudents);
+      const photoIds = classStudents
+        .filter((s) => s.has_passport_photo && !s.passport_photo)
+        .map((s) => s.id);
+      if (photoIds.length) {
+        api.getStudentPhotos(photoIds)
+          .then((photosMap) => {
+            if (!photosMap) return;
+            setFormClassStudents((prev) =>
+              prev.map((s) => (photosMap[s.id] ? { ...s, passport_photo: photosMap[s.id] } : s))
+            );
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       setErrorMsg('Failed to load class students: ' + err.message);
     } finally {

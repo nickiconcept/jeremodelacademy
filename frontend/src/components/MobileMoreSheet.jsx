@@ -38,6 +38,10 @@ const menuByRole = {
     { id: 'schemes', label: 'Scheme of Work', icon: FileText },
   ] }],
   admin: [
+    { title: 'Students', items: [
+      { id: 'students', subTab: 'list', label: 'All Students', icon: Users },
+      { id: 'students', subTab: 'print', label: 'Print Functions', icon: Printer },
+    ] },
     { title: 'School management', items: [
       { id: 'teachers', label: 'Teachers', icon: GraduationCap },
       { id: 'classes', label: 'Classes', icon: Users },

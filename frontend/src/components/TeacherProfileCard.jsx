@@ -4,13 +4,15 @@ import SignaturePad from './SignaturePad';
 import { ArrowLeft, Edit2, X, User, Upload, Save } from 'lucide-react';
 
 export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
-  if (!teacher) return null;
-
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({ ...teacher, digital_signature: teacher.digital_signature || teacher.signature || '' });
+  const [formData, setFormData] = useState(() => (
+    teacher ? { ...teacher, digital_signature: teacher.digital_signature || teacher.signature || '' } : {}
+  ));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const photoInputRef = useRef(null);
+
+  if (!teacher) return null;
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0];
@@ -30,7 +32,7 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
       reader.readAsDataURL(file);
     }
   };
-  
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!formData.digital_signature?.trim()) {
@@ -97,7 +99,7 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '5px 0' }}>{teacher.username}</p>
                 <span className="badge" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>{teacher.status || 'Active'}</span>
               </div>
-              
+
               <div style={{ flex: '1 1 400px' }}>
                 <h4 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', marginBottom: '15px' }}>Professional Information</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '25px' }}>
@@ -152,7 +154,7 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
 
               <div style={{ flex: '1 1 400px' }}>
                 <h4 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', marginBottom: '15px' }}>Edit Information</h4>
-                
+
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
                   <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                     <label>Full Name <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>(auto-computed from name fields below)</span></label>
@@ -240,8 +242,8 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
                   {formData.digital_signature ? (
                     <div style={{ position: 'relative', display: 'inline-block' }}>
                       <img src={formData.digital_signature} alt="Signature" style={{ height: '60px', border: '1px solid var(--border-color)', borderRadius: '4px', background: '#fff' }} />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         style={{ position: 'absolute', top: '-8px', right: '-8px', background: 'red', color: 'white', borderRadius: '50%', border: 'none', cursor: 'pointer', width: '20px', height: '20px', fontSize: '12px', lineHeight: '20px' }}
                         onClick={() => setFormData({ ...formData, digital_signature: '' })}
                       >✕</button>

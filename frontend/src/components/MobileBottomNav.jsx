@@ -25,7 +25,7 @@ const navigationByRole = {
   ],
   admin: [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'students', label: 'Students', icon: Users },
+    { id: 'students', label: 'Students', icon: Users, subTab: 'list' },
     { id: 'subjects', label: 'Subjects', icon: BookOpen, subTab: 'list' },
     { id: 'fees', label: 'School Fees', icon: CreditCard, subTab: 'invoices' },
   ],

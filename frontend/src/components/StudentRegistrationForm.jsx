@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../utils/api';
 import { ArrowLeft, Edit2, X, Download } from 'lucide-react';
@@ -7,9 +7,34 @@ import html2pdf from 'html2pdf.js';
 export default function StudentRegistrationForm({ student, onClose, onUpdate, classes = [], canChangeClass = false }) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(() => ({ ...(student || {}) }));
+  const [resolvedPhoto, setResolvedPhoto] = useState(student?.passport_photo || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const photoInputRef = React.useRef(null);
+  const formRef = React.useRef(null);
+
+  useEffect(() => {
+    setFormData({ ...(student || {}) });
+    setResolvedPhoto(student?.passport_photo || '');
+    if (student?.id && !student?.passport_photo && student?.has_passport_photo !== 0) {
+      let active = true;
+      api.getStudentProfile(student.id)
+        .then((full) => {
+          if (!active || !full?.passport_photo) return;
+          setResolvedPhoto(full.passport_photo);
+          setFormData((prev) => ({
+            ...prev,
+            passport_photo: prev.passport_photo || full.passport_photo,
+          }));
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
+  }, [student]);
+
+  const displayPhoto = resolvedPhoto || student?.passport_photo || '';
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0];
@@ -29,8 +54,6 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
       reader.readAsDataURL(file);
     }
   };
-
-  const formRef = React.useRef(null);
 
   if (!student) return null;
 
@@ -105,8 +128,8 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
           {!isEditing ? (
             <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
               <div style={{ flex: '0 0 200px', textAlign: 'center' }}>
-                {student.passport_photo ? (
-                  <img src={student.passport_photo} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
+                {displayPhoto ? (
+                  <img src={displayPhoto} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
                   <div style={{ width: '150px', height: '150px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: '2rem', color: '#94a3b8' }}>
                     👤
@@ -261,8 +284,8 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
                 </td>
                 <td style={{ textAlign: 'right', width: '130px', verticalAlign: 'top' }}>
                   <div style={{ width: '120px', height: '120px', border: '2px solid #ccc', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#f9f9f9', display: 'inline-block', textAlign: 'center', lineHeight: '120px' }}>
-                    {student.passport_photo ? (
-                      <img src={student.passport_photo} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    {displayPhoto ? (
+                      <img src={displayPhoto} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                       <span style={{ color: '#999', fontSize: '12px' }}>No Photo</span>
                     )}

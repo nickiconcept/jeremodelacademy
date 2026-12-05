@@ -1,6 +1,6 @@
 import TimetableViewer from '../components/TimetableViewer';
 import React, { useState, useEffect } from 'react';
-import api from '../utils/api';
+import api, { resolvePhotoUrl } from '../utils/api';
 import ReportCard from '../components/ReportCard';
 import Toast from '../components/Toast';
 import { ArrowLeft, Award, CreditCard, FileText, ShieldCheck, CheckCircle, Lock, Unlock, Receipt, X, Download, Key, BookOpen, User, Bell, AlertTriangle, BarChart2, Search, Calendar, History } from 'lucide-react';
@@ -318,7 +318,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)', flexShrink: 0
               }}>
                 {user.passport_photo ? (
-                  <ProfilePhoto src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`} alt="Student Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={resolvePhotoUrl(user.passport_photo)} alt="Student Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                     <User size={36} style={{ opacity: 0.6 }} color="white" />
@@ -439,7 +439,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                         position: 'relative', zIndex: 1
                       }}>
                         {user.passport_photo ? (
-                          <img src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <img src={resolvePhotoUrl(user.passport_photo)} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           <User size={40} color="#94a3b8" style={{ margin: '22px auto', display: 'block' }} />
                         )}
