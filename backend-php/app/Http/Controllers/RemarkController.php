@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 class RemarkController extends Controller
 {
-    private const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-lite';
+    private const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
     /**
      * Get remarks for a student for a specific term and year
@@ -228,7 +228,7 @@ class RemarkController extends Controller
         }
 
         $model = trim((string) config('services.gemini.model', self::DEFAULT_GEMINI_MODEL));
-        if ($model === '' || $model === 'gemini-3.5-flash-lite') {
+        if ($model === '') {
             $model = self::DEFAULT_GEMINI_MODEL;
         }
 
@@ -381,7 +381,7 @@ class RemarkController extends Controller
             return [
                 'status' => 'error',
                 'http_status' => 502,
-                'stop_batch' => in_array($status, [400, 401, 403, 404, 429], true),
+                'stop_batch' => in_array($status, [400, 401, 402, 403, 404, 429], true),
                 'message' => $apiMessage
                     ? "Gemini API error ({$status}): {$apiMessage}"
                     : "Gemini returned HTTP {$status}. Please verify your API key and model.",
