@@ -321,9 +321,10 @@ class RemarkController extends Controller
         ];
 
         $remarkRole = $type === 'teacher' ? 'Form Master' : 'Principal';
-        $prompt = 'Write one distinct, natural, professional report-card remark in 1 or 2 short sentences for the '.$remarkRole.'. ';
-        $prompt .= 'Address or reference the student by their first name when provided and cite at least one specific verified subject, score trend, attendance record, or behavioral strength from the evidence, plus one constructive next step when supported. ';
-        $prompt .= 'Avoid generic boilerplate phrases like "Keep it up" alone. Do not invent facts, diagnose, compare the student to classmates, or shame the student. Return only the remark text. Evidence: ';
+        $prompt = 'Write one very short, natural report-card remark for the '.$remarkRole.' in 1 simple sentence (at most 18 words). ';
+        $prompt .= 'Use simple, clear 2nd-level English (easy everyday words that any parent or young student can understand; avoid hard or formal words). ';
+        $prompt .= 'Use the student first name when given, mention one real strength from the evidence, and add one simple next step if needed. ';
+        $prompt .= 'Avoid generic fillers like "Keep it up" alone. Do not invent facts, compare classmates, or shame the student. Return only the remark text. Evidence: ';
         $prompt .= json_encode($performanceSummary, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         try {
@@ -335,7 +336,7 @@ class RemarkController extends Controller
                     ],
                     'generationConfig' => [
                         'temperature' => 0.65,
-                        'maxOutputTokens' => 140,
+                        'maxOutputTokens' => 60,
                     ],
                 ]);
 

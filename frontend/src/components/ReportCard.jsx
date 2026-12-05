@@ -102,7 +102,10 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
 
   const is3rdTerm = term === '3rd Term';
   const classTier = (student?.tier || 'jss').toLowerCase();
-    const isPrimary = classTier.includes('primary');
+  const classNameLower = (student?.class_name || '').toLowerCase();
+  const isNursery = classTier.includes('nursery') || classNameLower.includes('nursery');
+  const isPrimary = !isNursery && (classTier.includes('primary') || classNameLower.includes('primary'));
+  const resultBadgeLabel = isNursery ? 'Nursery Result' : isPrimary ? 'Primary Result' : 'Secondary Result';
 
   // Term Grand Total
   const activeTermGrandTotal = grades && grades.length > 0 
@@ -165,7 +168,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
             <div style={{ display: 'flex', gap: '10px' }}>
               <span className="badge badge-success" style={{ padding: '6px 12px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <Award size={14} />
-                {isPrimary ? 'Primary Template' : 'Secondary Template'}
+                {resultBadgeLabel}
               </span>
 
               <button className="btn btn-secondary" onClick={handleExportPDF} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 20px', fontWeight: 'bold', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }} title="Download as PDF">
