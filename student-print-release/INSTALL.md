@@ -4,7 +4,7 @@ This update adds the Admin-only **Print Functions** subtab under **Students**, i
 
 1. **Credentials & Roster PDF** — filter students (by class, status, password status, search, and sort), choose which student information columns to include (Name, Admission Number, Initial Password, Class, Sex, DOB, Parent Contact, Passport Photo, Status, Password Status), and export to PDF or print.
 2. **Examination Seating Shuffle PDF** — select multiple classes, shuffle students, and assign sequential 4-digit seat numbers starting at `0001` in **2-per-desk** or **3-per-desk** layout with configurable shuffle styles (pairing JSS with SSS classes, matching same arms like `JSS 1A ↔ SSS 1A` first, and preventing same-class students from sharing a desk). Supports **Master Table**, **Seat Slips**, or **Both**.
-3. **Reliability & Bug Fixes Included** — keeps `GET /api/students` lightweight with on-demand `/api/students/photos` loading (prevents 128 MB PHP memory exhaustion on cPanel), adds per-user auth rate limiting + 429 retry countdown, adds the Alumni Students roster toggle, improves mobile table scrolling, counts only students with exam scores in result trackers, and fixes the Student Portal `ProfilePhoto` crash + hardcoded `localhost` image URLs.
+3. **Reliability & Bug Fixes Included** — keeps `GET /api/students` lightweight with on-demand `/api/students/photos` loading (prevents 128 MB PHP memory exhaustion on cPanel), adds per-user auth rate limiting + 429 retry countdown, adds the Alumni Students roster toggle, improves mobile table scrolling, counts only students with exam scores in result trackers, fixes the Student Portal `ProfilePhoto` crash + hardcoded `localhost` image URLs, and fixes Gemini AI report-card remarks (valid default `gemini-2.5-flash-lite` model, Admin Settings toggle, Admin Manage Remarks + class bulk AI generation, and personalized prompts).
 
 No database migrations are required for this update.
 
@@ -32,9 +32,11 @@ php artisan down
 2. Upload `student-print-backend.zip` directly into `/home/jeremode/jma_backend` and **Extract** it there, allowing it to overwrite:
    - `app/Http/Controllers/StudentController.php`
    - `app/Http/Controllers/ReportCardController.php`
+   - `app/Http/Controllers/RemarkController.php`
    - `app/Providers/AppServiceProvider.php`
+   - `config/services.php`
    - `routes/api.php`
-   - The ZIP contains `app/` and `routes/` directly (do not place them inside an extra folder).
+   - The ZIP contains `app/`, `config/`, and `routes/` directly (do not place them inside an extra folder).
    - It does **not** include `.env`, `vendor/`, uploads, or database files.
 3. Clear and refresh Laravel caches (including route cache) in cPanel Terminal:
 
@@ -70,6 +72,7 @@ php artisan up
 3. **Credentials & Roster PDF:** Select a class, toggle desired fields, and click **Download PDF** to verify `Full Name`, `Admission Number`, `Initial Password`, and selected optional columns export cleanly.
 4. **Exam Seating Shuffle:** Select two or more classes, choose **2 per Desk** or **3 per Desk**, choose **Both (Master Table + Seat Slips)**, and confirm seat numbers start at `0001` with JSS ↔ SSS / different classes paired on each desk.
 5. Sign in as a **Teacher** or **Student** (if testing roles) and confirm **Print Functions** is not visible to non-admin users.
+6. **AI Remarks:** Ensure `GEMINI_API_KEY=...` is set in `/home/jeremode/jma_backend/.env` (and run `php artisan optimize:clear && php artisan config:cache`), then open **Settings → Grading & Reports** in the portal, set **Remark Generation Mode** to **AI Auto-Generation (Gemini)**, save, and test **Student Results → Manage Remarks** (or **Print Results → Generate Missing AI Remarks**).
 
 ---
 

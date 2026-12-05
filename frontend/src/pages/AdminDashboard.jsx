@@ -12,6 +12,7 @@ import PrintPinCards from '../components/PrintPinCards';
 import StudentPrintCenter from '../components/StudentPrintCenter';
 import ClassBroadsheet from '../components/ClassBroadsheet';
 import ReportCard from '../components/ReportCard';
+import RemarksManager from '../components/RemarksManager';
 import ManageGraduatesModal from '../components/ManageGraduatesModal';
 import ActivityLogsTab from '../components/ActivityLogsTab';
 import AdminSowProgress from '../components/AdminSowProgress';
@@ -324,6 +325,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [singleReportCardData, setSingleReportCardData] = useState(null);
   const [singleResultLoading, setSingleResultLoading] = useState(false);
   const [singleResultError, setSingleResultError] = useState('');
+  const [adminRemarksClassId, setAdminRemarksClassId] = useState('');
+  const [adminRemarksType, setAdminRemarksType] = useState('principal');
 
   const handleFetchSingleResult = async (e) => {
     if (e) e.preventDefault();
@@ -525,6 +528,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
     allow_fm_edit_student: 0,
     allow_students_view_sow_status: 0,
     max_ca_count: 4,
+    remark_generation_mode: 'manual',
     landing_school_name: '',
     landing_tagline: '',
     landing_hero_title: '',
@@ -729,6 +733,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
         allow_fm_edit_student: settings.allow_fm_edit_student || 0,
         allow_students_view_sow_status: settings.allow_students_view_sow_status || 0,
         max_ca_count: settings.max_ca_count || 4,
+        remark_generation_mode: settings.remark_generation_mode || 'manual',
         attendance_geofencing_enabled: settings.attendance_geofencing_enabled ?? 0,
         attendance_location1_name: settings.attendance_location1_name || '',
         attendance_location1_lat: settings.attendance_location1_lat ?? '',
@@ -4840,6 +4845,52 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     </div>
                   )}
                 </form>
+              </div>
+            )}
+
+            {resultsSubTab === 'remarks' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="glass-panel" style={{ padding: '18px 24px', backgroundColor: 'var(--bg-surface)', display: 'flex', flexWrap: 'wrap', gap: '15px', alignItems: 'flex-end' }}>
+                  <div style={{ minWidth: '220px', flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 'bold', marginBottom: '5px' }}>Select Class</label>
+                    <select
+                      className="form-control"
+                      value={adminRemarksClassId}
+                      onChange={(e) => setAdminRemarksClassId(e.target.value)}
+                    >
+                      <option value="">-- Choose a Class --</option>
+                      {classes.map((cls) => (
+                        <option key={cls.id} value={cls.id}>{cls.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ minWidth: '220px' }}>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 'bold', marginBottom: '5px' }}>Remark Role</label>
+                    <select
+                      className="form-control"
+                      value={adminRemarksType}
+                      onChange={(e) => setAdminRemarksType(e.target.value)}
+                    >
+                      <option value="principal">Principal Remark</option>
+                      <option value="teacher">Class Teacher Remark</option>
+                    </select>
+                  </div>
+                </div>
+
+                {adminRemarksClassId ? (
+                  <RemarksManager
+                    classId={parseInt(adminRemarksClassId, 10)}
+                    term={settings?.active_term || '3rd Term'}
+                    session={settings?.active_session || '2026/2027'}
+                    type={adminRemarksType}
+                    generationMode={settings?.remark_generation_mode || 'manual'}
+                    onBack={() => setActiveSubTab('overview')}
+                  />
+                ) : (
+                  <div className="glass-panel" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-surface)' }}>
+                    Select a class above to manage or AI-generate {adminRemarksType === 'teacher' ? 'Class Teacher' : 'Principal'} remarks.
+                  </div>
+                )}
               </div>
             )}
           </div>

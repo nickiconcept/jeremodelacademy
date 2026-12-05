@@ -379,6 +379,26 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
 
                 <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px', marginBottom: '32px' }}>
                   <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={18} /> Report Card Remarks Mode
+                  </h4>
+                  <div className="form-group" style={{ margin: 0, padding: '16px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', maxWidth: '420px' }}>
+                    <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>Remark Generation Mode</label>
+                    <select
+                      className="form-control"
+                      value={settingsForm.remark_generation_mode || 'manual'}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, remark_generation_mode: e.target.value })}
+                    >
+                      <option value="manual">Manual Entry Only</option>
+                      <option value="ai">AI Auto-Generation (Gemini)</option>
+                    </select>
+                    <p style={{ margin: '8px 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      Enable AI Auto-Generation to generate personalized Form Master and Principal remarks from student grades, attendance, and skills (requires <code>GEMINI_API_KEY</code> on the server).
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px', marginBottom: '32px' }}>
+                  <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Pencil size={18} /> Test & Exam Column Names
                   </h4>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>

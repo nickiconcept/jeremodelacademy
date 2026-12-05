@@ -21,6 +21,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
 
   const [localRemarks, setLocalRemarks] = useState(data?.remarks || {});
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState('');
   const reportRef = React.useRef(null);
   const autoDownloadedRef = React.useRef(false);
 
@@ -42,6 +43,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
     let isMounted = true;
     const generateMissingRemarks = async () => {
       setIsGeneratingAi(true);
+      setAiError('');
       for (const type of ['teacher', 'principal']) {
         if ((type === 'teacher' && !missingTeacherRemark) || (type === 'principal' && !missingPrincipalRemark)) continue;
         try {
@@ -57,6 +59,9 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
           }
         } catch (error) {
           console.error(`Failed to generate ${type} AI remark:`, error);
+          if (isMounted) {
+            setAiError(error.response?.data?.message || error.message || 'AI remark generation failed.');
+          }
         }
       }
       if (isMounted) setIsGeneratingAi(false);
@@ -172,6 +177,11 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
         )}
 
         {/* PRINTABLE REPORT CARD CONTAINER */}
+        {allowAiGeneration && aiError && (
+          <div className="no-print" style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '6px', backgroundColor: '#fffbeb', border: '1px solid #f59e0b', color: '#92400e', fontSize: '0.84rem' }}>
+            AI remark note: {aiError}
+          </div>
+        )}
         <div className="modern-report-card print-area" ref={reportRef}>
           
           {/* HEADER BANNER */}

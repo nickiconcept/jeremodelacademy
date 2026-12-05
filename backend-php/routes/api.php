@@ -142,6 +142,7 @@ Route::group(['middleware' => ['auth:api', 'password.changed', 'throttle:60,1']]
     Route::get('/remarks/{studentId}', [RemarkController::class, 'getRemark']);
     Route::post('/remarks/save', [RemarkController::class, 'saveRemark']);
     Route::post('/remarks/generate-ai', [RemarkController::class, 'generateAIRemark']);
+    Route::post('/remarks/generate-ai-bulk', [RemarkController::class, 'generateBulkAIRemarks']);
 
     // Skills & Evaluation
     Route::get('/skills', [SkillController::class, 'getSkills']);

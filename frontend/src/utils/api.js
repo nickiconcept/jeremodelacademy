@@ -669,6 +669,15 @@ const api = {
     return handleResponse(res);
   },
 
+  generateBulkAiRemarks: async (payload) => {
+    const res = await fetch(`${API_BASE}/remarks/generate-ai-bulk`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload)
+    });
+    return handleResponse(res);
+  },
+
   getBulkReportCards: async (classId, term, year) => {
     const res = await fetch(`${API_BASE}/report-cards/bulk?class_id=${classId}&term=${encodeURIComponent(term)}&year=${encodeURIComponent(year)}`, { headers: getHeaders() });
     return handleResponse(res);
