@@ -674,6 +674,24 @@ body.dark .skeleton {
   .student-roster-table td code { font-size: 0.78rem; }
 }
 
+/* Scratch Pin table: fit container cleanly on desktop without horizontal scroll. */
+@media (min-width: 769px) {
+  .pins-table-container { overflow-x: hidden; overflow-y: auto; max-height: 540px; }
+  .pins-table { width: 100%; min-width: 0; table-layout: fixed; }
+  table.school-table.pins-table th,
+  table.school-table.pins-table td {
+    padding: 10px;
+    font-size: 0.84rem;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  table.school-table.pins-table th:last-child,
+  table.school-table.pins-table td:last-child {
+    padding: 10px 8px;
+  }
+  .pins-table .btn { white-space: nowrap; padding: 7px 10px; font-size: 0.8rem; }
+}
+
 .table {
   width: 100%;
   border-collapse: separate;
@@ -1848,6 +1866,20 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
   .student-ledger-table td:first-child::before { display: block; float: none; margin-bottom: 4px; }
   .student-ledger-table td[data-label=""] { display: flex; justify-content: flex-end; padding-top: 8px !important; }
 
+  .table-container.pins-table-container { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible !important; }
+  .pins-table, .pins-table tbody, .pins-table tr, .pins-table td { display: block; width: 100%; }
+  .pins-table thead, .pins-table colgroup { display: none; }
+  .pins-table tr { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+  table.school-table.pins-table td { padding: 6px 0 !important; border: 0 !important; text-align: right !important; white-space: normal !important; overflow-wrap: anywhere; overflow: hidden; }
+  .pins-table td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--text-muted); font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
+  table.school-table.pins-table td:first-child { text-align: left !important; }
+  .pins-table td:first-child::before { display: block; float: none; margin: 0 0 4px 0; }
+  table.school-table.pins-table td[data-label=""] { display: flex; justify-content: flex-end; padding: 10px 0 2px !important; }
+  .pins-table td[data-label=""] .btn { width: 100%; min-height: 40px; justify-content: center; }
+  table.school-table.pins-table td[data-label=""]:empty { display: none; }
+  table.school-table.pins-table tbody td[colspan] { text-align: center !important; padding: 20px 10px !important; }
+  .pins-table td[colspan]::before { display: none; }
+
   .receipt-modal { width: calc(100vw - 20px) !important; max-height: calc(100dvh - 20px) !important; border-radius: 16px !important; }
   .receipt-print-area { padding: 16px 14px !important; }
   .receipt-meta-row { align-items: flex-start; gap: 10px; font-size: .78rem; }
@@ -1941,7 +1973,8 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
   .invoice-ledger-filters { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 12px !important; }
   .invoice-ledger-filters .form-control { width: 100% !important; min-width: 0 !important; }
   /* Compact visual buttons, while preserving a reliable touch target outside data tables. */
-  .portal-page-content .btn:not(.table-container .btn):not(.school-table .btn) { min-height: 40px; padding: 7px 11px; font-size: .76rem; }
+  .portal-page-content .btn:not(.table-container .btn):not(.school-table .btn),
+  .modal-content .btn:not(.table-container .btn):not(.school-table .btn) { min-height: 40px; padding: 7px 11px; font-size: .76rem; }
   .modal-overlay { position: fixed; inset: 0; z-index: 1100; align-items: flex-end; padding: 0; overflow: hidden; overscroll-behavior: contain; }
   .modal-content { width: 100% !important; max-height: 92dvh; max-height: 92svh; margin: 0 !important; padding: 20px !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: 24px 24px 0 0 !important; }
   .table-container, .table-scroll-container, .table-container-unbound, .table-responsive, .grade-table-container, .broadsheet-scroll {
@@ -2412,8 +2445,8 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
 }
 
 @keyframes mobilePageIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes mobileSheetBackdropIn {
@@ -2473,8 +2506,8 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
 }
 
 @keyframes modalFadeIn {
-  from { opacity: 0; backdrop-filter: blur(0px); }
-  to { opacity: 1; backdrop-filter: blur(4px); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes modalScaleIn {
   from { opacity: 0; transform: scale(0.95) translateY(10px); }

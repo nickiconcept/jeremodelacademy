@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import ReportCard from './ReportCard';
+import ModalPortal from './ModalPortal';
 import { ArrowLeft, Download, Sparkles } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 
@@ -284,10 +285,12 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
-        {content}
+    <ModalPortal>
+      <div className="modal-overlay">
+        <div className="modal-content glass-panel" style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
+          {content}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

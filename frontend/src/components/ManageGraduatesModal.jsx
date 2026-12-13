@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Users, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import api from '../utils/api';
+import ModalPortal from './ModalPortal';
 
 export default function ManageGraduatesModal({ onClose, classes, fetchStudents }) {
   const [waitingRooms, setWaitingRooms] = useState([]);
@@ -105,7 +106,8 @@ export default function ManageGraduatesModal({ onClose, classes, fetchStudents }
   };
 
   return (
-    <div className="modal-overlay">
+    <ModalPortal>
+      <div className="modal-overlay">
       <div className="modal-content glass-panel" style={{ maxWidth: '900px', width: '90%', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
         
@@ -205,5 +207,6 @@ export default function ManageGraduatesModal({ onClose, classes, fetchStudents }
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

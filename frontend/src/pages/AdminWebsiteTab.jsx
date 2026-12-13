@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Trash2, Plus, Upload, Save, Globe, Image, Calendar, Link2, Info, School } from 'lucide-react';
 import api from '../utils/api';
 import Swal from 'sweetalert2';
+import ModalPortal from '../components/ModalPortal';
 
 // ── Shared hero style (matches all other admin tabs) ──────────────
 const HERO_STYLE = {
@@ -494,50 +495,50 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
 
       {/* ── EVENT MODAL ─────────────────────────────────────────────── */}
       {showEventModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#fff', borderRadius: '16px', width: '100%', maxWidth: '560px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-            <div style={{ ...HERO_STYLE, margin: 0, borderRadius: 0, padding: '18px 24px' }}>
-              <h5 style={{ margin: 0, fontWeight: 800 }}>{eventForm.id ? '✏️ Edit Event' : '➕ Add New Event'}</h5>
-              <button onClick={() => setShowEventModal(false)}
-                style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: '#fff', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
-            </div>
-            <form onSubmit={handleSaveEvent} style={{ padding: '24px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Event Title *</label>
-                  <input type="text" required value={eventForm.title} onChange={e => setEventForm({ ...eventForm, title: e.target.value })}
-                    placeholder="e.g. Annual Sports Day"
-                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Date *</label>
-                  <input type="date" required value={eventForm.event_date} onChange={e => setEventForm({ ...eventForm, event_date: e.target.value })}
-                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Image (Optional)</label>
-                  <input type="file" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                    onChange={e => setEventForm({ ...eventForm, image: e.target.files[0] })}
-                    style={{ width: '100%', padding: '7px 12px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.88rem', boxSizing: 'border-box' }} />
-                </div>
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Description *</label>
-                  <textarea required rows={4} value={eventForm.description} onChange={e => setEventForm({ ...eventForm, description: e.target.value })}
-                    placeholder="Describe the event…"
-                    style={{ width: '100%', padding: '10px 14px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }} />
-                </div>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+        <ModalPortal>
+          <div className="modal-overlay" onClick={() => setShowEventModal(false)}>
+            <div className="modal-content glass-panel" onClick={e => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', width: '100%', maxWidth: '560px' }}>
+              <div style={{ ...HERO_STYLE, margin: '0 0 20px 0', borderRadius: 'var(--radius-md)', padding: '16px 20px' }}>
+                <h5 style={{ margin: 0, fontWeight: 800 }}>{eventForm.id ? '✏️ Edit Event' : '➕ Add New Event'}</h5>
                 <button type="button" onClick={() => setShowEventModal(false)}
-                  style={{ padding: '9px 20px', background: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
-                <button type="submit"
-                  style={{ display:'inline-flex', alignItems:'center', gap:'6px', padding:'9px 22px', background:'var(--primary)', color:'white', border:'none', borderRadius:'8px', fontWeight:700, cursor:'pointer' }}>
-                  <Save size={14} /> {eventForm.id ? 'Update Event' : 'Add Event'}
-                </button>
+                  style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: '#fff', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
               </div>
-            </form>
+              <form onSubmit={handleSaveEvent}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Event Title *</label>
+                    <input type="text" className="form-control" required value={eventForm.title} onChange={e => setEventForm({ ...eventForm, title: e.target.value })}
+                      placeholder="e.g. Annual Sports Day"
+                      style={{ width: '100%', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Date *</label>
+                    <input type="date" className="form-control" required value={eventForm.event_date} onChange={e => setEventForm({ ...eventForm, event_date: e.target.value })}
+                      style={{ width: '100%', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Image (Optional)</label>
+                    <input type="file" className="form-control" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                      onChange={e => setEventForm({ ...eventForm, image: e.target.files[0] })}
+                      style={{ width: '100%', boxSizing: 'border-box' }} />
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px' }}>Description *</label>
+                    <textarea className="form-control" required rows={4} value={eventForm.description} onChange={e => setEventForm({ ...eventForm, description: e.target.value })}
+                      placeholder="Describe the event…"
+                      style={{ width: '100%', resize: 'vertical', boxSizing: 'border-box' }} />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowEventModal(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Save size={14} /> {eventForm.id ? 'Update Event' : 'Add Event'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import api from '../utils/api';
 import SignaturePad from './SignaturePad';
+import ModalPortal from './ModalPortal';
 import { ArrowLeft, Edit2, X, User, Upload, Save } from 'lucide-react';
 
 export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
@@ -60,7 +61,8 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
   };
 
   return (
-    <div className="modal-overlay">
+    <ModalPortal>
+      <div className="modal-overlay">
       <div className="modal-content glass-panel" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close no-print" onClick={onClose} style={{ display: 'flex', alignItems: 'center' }}>
           <X size={20} />
@@ -265,5 +267,6 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

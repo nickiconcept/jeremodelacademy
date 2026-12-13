@@ -21,6 +21,7 @@ import Toast from '../components/Toast';
 import MobileAdminOverview from '../components/MobileAdminOverview';
 import StatCard from '../components/StatCard';
 import Pagination from '../components/Pagination';
+import ModalPortal from '../components/ModalPortal';
 import { useGlobalUI } from '../contexts/GlobalUIContext';
 import AdminWebsiteTab from './AdminWebsiteTab';
 import AdminTimetableTab from './AdminTimetableTab';
@@ -73,7 +74,6 @@ import {
   CircleCheck,
   Hourglass,
   UploadCloud,
-  Star,
   Trash,
   Printer,
   Shield
@@ -473,6 +473,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [pinStatusFilter, setPinStatusFilter] = useState('available');
   const [issuingCard, setIssuingCard] = useState(null);
   const [issueStudent, setIssueStudent] = useState('');
+  const [issueStudentSearch, setIssueStudentSearch] = useState('');
   const [savingCard, setSavingCard] = useState(false);
   const [invoicePeriod, setInvoicePeriod] = useState(null);
   const [savingPeriod, setSavingPeriod] = useState(false);
@@ -496,21 +497,6 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [promotedClassIds, setPromotedClassIds] = useState([]);
   const [selectedStudentIdsForPromo, setSelectedStudentIdsForPromo] = useState([]);
   const [promoStudentSearch, setPromoStudentSearch] = useState('');
-
-  const [showAutoPromoteModal, setShowAutoPromoteModal] = useState(false);
-  const [autoPromoLoading, setAutoPromoLoading] = useState(false);
-  const [autoPromoForm, setAutoPromoForm] = useState({
-    source_class_id: '',
-    mode: 'standard',
-    global_passmark: 50,
-    global_target_id: '',
-    science_passmark: 50,
-    science_target_id: '',
-    arts_passmark: 50,
-    arts_target_id: '',
-    commercial_passmark: 50,
-    commercial_target_id: ''
-  });
 
   const [showAllClassesInPromo, setShowAllClassesInPromo] = useState(false);
 
@@ -1358,6 +1344,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
       setPins(current => current.map(p => p.id === issuingCard.id ? { ...p, issued_to_student_id: student.id, student_name: student.full_name, admission_number: student.admission_number, issued_at: new Date().toISOString() } : p));
       setIssuingCard(null);
       setIssueStudent('');
+      setIssueStudentSearch('');
       setPins(await api.getPins());
       setNotify('Card issued to ' + student.full_name + '.');
     } catch (err) {
@@ -1399,25 +1386,6 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
     }
   };
 
-
-  const handleAutoPromoteSubmit = async () => {
-    try {
-      if (!autoPromoForm.source_class_id) {
-        setErrorMsg("Please select a source class.");
-        return;
-      }
-      setAutoPromoLoading(true);
-      const res = await api.autoPromote(autoPromoForm);
-      setNotify(res.message || "Auto-promotion successful!");
-      setShowAutoPromoteModal(false);
-      loadAllData();
-      fetchPromotedClasses();
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setAutoPromoLoading(false);
-    }
-  };
 
   const handlePromotionBulk = async (e) => {
 
@@ -1988,16 +1956,18 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   return (
     <>
       {isGeneratingFees && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(3px)',
-          zIndex: 9999, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center'
-        }}>
-          <div className="spinner" style={{ width: '50px', height: '50px', border: '5px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-          <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-          <h3 style={{ marginTop: '20px', color: 'var(--primary)' }}>Generating Invoices... Please Wait</h3>
-        </div>
+        <ModalPortal>
+          <div style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(3px)',
+            zIndex: 9999, display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center'
+          }}>
+            <div className="spinner" style={{ width: '50px', height: '50px', border: '5px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+            <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+            <h3 style={{ marginTop: '20px', color: 'var(--primary)' }}>Generating Invoices... Please Wait</h3>
+          </div>
+        </ModalPortal>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '24px' }}>
         {/* Toast Notifications are now handled by GlobalUIProvider */}
@@ -4309,14 +4279,22 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   const paginatedPins = filteredPins.slice((pinPage - 1) * pinPageSize, pinPage * pinPageSize);
 
                   return (
-                    <div className="table-container" style={{ maxHeight: 'none', overflowY: 'visible' }}>
-                      <table className="school-table">
+                    <div className="table-container pins-table-container">
+                      <table className="school-table pins-table">
+                        <colgroup>
+                          <col style={{ width: '17%' }} />
+                          <col style={{ width: '15%' }} />
+                          <col />
+                          <col style={{ width: '76px' }} />
+                          <col />
+                          <col style={{ width: '112px' }} />
+                        </colgroup>
                         <thead>
                           <tr>
                             <th>Serial / PIN</th>
                             <th>Term / Session</th>
                             <th>Assigned Student</th>
-                            <th>Checks Remaining</th>
+                            <th>Checks Left</th>
                             <th>Status / Issuance</th><th>Action</th>
                           </tr>
                         </thead>
@@ -4325,17 +4303,17 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                             <tr><td colSpan="6" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>No PINs found.</td></tr>
                           ) : paginatedPins.map((p, idx) => (
                             <tr key={idx}>
-                              <td><strong>{p.serial_number}</strong><div style={{ fontFamily: 'monospace' }}>{p.pin}</div></td>
-                              <td>{p.term ? `${p.term} (${p.academic_year})` : 'Not activated'}</td>
-                              <td>{p.student_name ? `${p.student_name} (${p.admission_number})` : 'Not issued'}</td>
-                              <td><strong>{Math.max(0, 5 - p.usage_count)}</strong></td>
-                              <td>
+                              <td data-label="Serial / PIN"><strong>{p.serial_number}</strong><div style={{ fontFamily: 'monospace' }}>{p.pin}</div></td>
+                              <td data-label="Term / Session">{p.term ? `${p.term} (${p.academic_year})` : 'Not activated'}</td>
+                              <td data-label="Assigned Student">{p.student_name ? `${p.student_name} (${p.admission_number})` : 'Not issued'}</td>
+                              <td data-label="Checks Left"><strong>{Math.max(0, 5 - p.usage_count)}</strong></td>
+                              <td data-label="Status">
                                 <span className={`badge ${p.status === 'active' ? 'badge-success' : 'badge-danger'}`}>
                                   {Number(p.usage_count) >= 5 || p.status === 'exhausted' ? 'Exhausted' : cardAvailable(p) ? 'Available' : p.student_id ? 'Activated' : 'Issued — unused'}
                                 </span>
-                                {p.issued_to_student_id && <small style={{ display: 'block' }}>{p.issued_at ? new Date(p.issued_at).toLocaleString() : 'Legacy card — issuance date unknown'}{p.issued_by_name ? ' · ' + p.issued_by_name : ''}</small>}
+                                {p.issued_to_student_id && <small style={{ display: 'block', marginTop: '4px' }}>{p.issued_at ? new Date(p.issued_at).toLocaleString() : 'Legacy card — issuance date unknown'}{p.issued_by_name ? ' · ' + p.issued_by_name : ''}</small>}
                               </td>
-                              <td>{cardAvailable(p) && <button className="btn btn-primary" onClick={() => { setIssuingCard(p); setIssueStudent(''); }}>Issue card</button>}</td>
+                              <td data-label="">{cardAvailable(p) && <button className="btn btn-primary" onClick={() => { setIssuingCard(p); setIssueStudent(''); setIssueStudentSearch(''); }}>Issue card</button>}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -4659,7 +4637,6 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       >
                         Reset Session Promotion Status
                       </button>
-                      <button className="btn btn-warning" style={{ fontSize: "0.82rem", padding: "6px 12px", display: "flex", alignItems: "center", gap: "6px", color: "#000", fontWeight: "bold" }} onClick={() => setShowAutoPromoteModal(true)}><Star size={14} /> Auto-Promote by Passmark</button>
                     </div>
                   </div>
                 )}
@@ -5234,6 +5211,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: EDIT SKILL
           ======================================================= */}
         {showEditSkillModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel teacher-registration-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSkillModal(false)}>×</button>
@@ -5277,14 +5255,16 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: TEACHER PERMISSIONS
           ======================================================= */}
         {showPermissionsModal && selectedTeacherForPermissions && (
+          <ModalPortal>
           <div className="modal-overlay" onClick={() => setShowPermissionsModal(false)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', padding: '30px' }}>
+            <div className="modal-content glass-panel" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', padding: '30px', backgroundColor: 'var(--bg-surface)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
@@ -5295,7 +5275,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     <p style={{ margin: '2px 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{selectedTeacherForPermissions.full_name}</p>
                   </div>
                 </div>
-                <button className="btn-close" onClick={() => setShowPermissionsModal(false)}>&times;</button>
+                <button type="button" className="modal-close" aria-label="Close staff permissions modal" style={{ position: 'static', flexShrink: 0 }} onClick={() => setShowPermissionsModal(false)}>&times;</button>
               </div>
 
               <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '25px', lineHeight: '1.5' }}>
@@ -5347,6 +5327,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
@@ -5759,6 +5740,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: CREATE CLASS
           ======================================================= */}
         {showClassModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassModal(false)}>✕</button>
@@ -5781,12 +5763,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: ADD SUBJECT
           ======================================================= */}
         {showSubjectModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSubjectModal(false)}>✕</button>
@@ -5800,12 +5784,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: MANAGE CLASS SUBJECTS
           ======================================================= */}
         {showClassSubjectsModal && selectedClassForSubjects && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassSubjectsModal(false)}>✕</button>
@@ -5836,12 +5822,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: MANAGE TIER SUBJECTS
           ======================================================= */}
         {showTierSubjectsModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowTierSubjectsModal(false)}>✕</button>
@@ -5885,12 +5873,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: MANAGE CLASS SUBJECTS (GLOBAL)
           ======================================================= */}
         {showGlobalClassSubjectsModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowGlobalClassSubjectsModal(false)}>×</button>
@@ -5943,12 +5933,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: MAP SUBJECT TEACHER
           ======================================================= */}
         {showAssignModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowAssignModal(false)}>✕</button>
@@ -6013,12 +6005,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: POST TERMLY FEE
           ======================================================= */}
         {showFeeModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowFeeModal(false)}>✕</button>
@@ -6083,12 +6077,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: LOG OFFLINE CASH PAYMENT
           ======================================================= */}
         {showPayModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel payment-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowPayModal(false)}>✕</button>
@@ -6169,6 +6165,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
@@ -6204,6 +6201,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: CREATE ACADEMIC SESSION
           ======================================================= */}
         {showSessionModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSessionModal(false)}>✕</button>
@@ -6224,12 +6222,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: EDIT CLASS DETAILS
           ======================================================= */}
         {showEditClassModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditClassModal(false)}>&times;</button>
@@ -6262,12 +6262,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: EDIT SUBJECT DETAILS
           ======================================================= */}
         {showEditSubjectModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSubjectModal(false)}>✕</button>
@@ -6290,12 +6292,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: EDIT CUSTOM INVOICE
           ======================================================= */}
         {showEditCustomInvoiceModal && editingCustomInvoice && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditCustomInvoiceModal(false)}>×</button>
@@ -6350,12 +6354,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: ADD / EDIT FEE STRUCTURE
           ======================================================= */}
         {showFeeStructureModal && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => { setShowFeeStructureModal(false); setEditingFeeStructure(null); }}>✕</button>
@@ -6402,12 +6408,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </form>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: STUDENT PAYMENT HISTORY & RECEIPTS LOG
           ======================================================= */}
         {selectedStudentForHistory && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel student-ledger-modal" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)', padding: '20px' }}>
               <button className="modal-close no-print" style={{ top: '15px', right: '15px', backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', backdropFilter: 'blur(5px)' }} onClick={() => setSelectedStudentForHistory(null)}>✕</button>
@@ -6668,12 +6676,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               )}
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: OFFICIAL PAYMENT RECEIPT
           ======================================================= */}
         {selectedReceipt && (
+          <ModalPortal>
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000' }}>
               <button className="modal-close no-print" onClick={() => setSelectedReceipt(null)} style={{ color: '#000' }}>✕</button>
@@ -6783,6 +6793,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </div>
             </div>
           </div>
+          </ModalPortal>
         )}
 
         {/* Bulk Result Printer Modal */}
@@ -6797,34 +6808,190 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           />
         )}
 
-        {issuingCard && (
-          <div className="modal-overlay"><div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Issue card">
-            <h3>Issue card {issuingCard.serial_number}</h3>
-            <p>Select the recipient. This reserves the card without activating it or using a check.</p>
-            <form onSubmit={handleIssueCard}>
-              <label>Student admission number
-                <input required className="form-control" list="card-students" value={issueStudent} onChange={e => setIssueStudent(e.target.value)} />
-              </label>
-              <datalist id="card-students">{students.map(s => <option key={s.id} value={s.admission_number}>{s.full_name}</option>)}</datalist>
-              <p>{students.find(s => s.admission_number === issueStudent)?.full_name || 'Choose a student from the list.'}</p>
-              <button className="btn btn-primary" disabled={savingCard}>{savingCard ? 'Issuing…' : 'Issue card'}</button>
-              <button type="button" className="btn btn-secondary" disabled={savingCard} onClick={() => setIssuingCard(null)}>Cancel</button>
-            </form>
-          </div></div>
-        )}
+        {issuingCard && (() => {
+          const q = issueStudentSearch.trim().toLowerCase();
+          const matchingStudents = students.filter(s => {
+            if (!q) return true;
+            const className = s.class_name || classes.find(c => c.id === s.class_id)?.name || '';
+            return [s.full_name, s.admission_number, className].some(v => String(v || '').toLowerCase().includes(q));
+          });
+          const visibleStudents = matchingStudents.slice(0, 60);
+          const selectedStudentObj = students.find(s => Boolean(issueStudent) && s.admission_number === issueStudent);
+
+          return (
+            <ModalPortal>
+              <div className="modal-overlay" onClick={() => !savingCard && setIssuingCard(null)}>
+                <div
+                  className="modal-content glass-panel issue-card-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Issue card"
+                  style={{ maxWidth: '480px', backgroundColor: 'var(--bg-surface)' }}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    className="modal-close"
+                    aria-label="Close issue card modal"
+                    disabled={savingCard}
+                    onClick={() => setIssuingCard(null)}
+                  >
+                    ✕
+                  </button>
+                  <h3 style={{ margin: '0 0 6px 0', paddingRight: '36px' }}>Issue card {issuingCard.serial_number}</h3>
+                  <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+                    Select the recipient. This reserves the card without activating it or using a check.
+                  </p>
+                  <form onSubmit={handleIssueCard}>
+                    <div className="form-group">
+                      <label htmlFor="issue-card-student-search">Search Student</label>
+                      <input
+                        id="issue-card-student-search"
+                        type="search"
+                        className="form-control"
+                        placeholder="Search by name, admission no., or class..."
+                        value={issueStudentSearch}
+                        onChange={e => setIssueStudentSearch(e.target.value)}
+                        disabled={savingCard}
+                      />
+                    </div>
+
+                    {selectedStudentObj && (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        padding: '10px 12px',
+                        marginBottom: '12px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--primary-light)',
+                        border: '1px solid var(--primary)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.85rem'
+                      }}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {selectedStudentObj.full_name}
+                          </strong>
+                          <span style={{ color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
+                            {selectedStudentObj.admission_number}
+                            {(selectedStudentObj.class_name || classes.find(c => c.id === selectedStudentObj.class_id)?.name)
+                              ? ` · ${selectedStudentObj.class_name || classes.find(c => c.id === selectedStudentObj.class_id)?.name}`
+                              : ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '4px 10px', fontSize: '0.75rem', flexShrink: 0 }}
+                          disabled={savingCard}
+                          onClick={() => setIssueStudent('')}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      role="listbox"
+                      aria-label="Students"
+                      style={{
+                        maxHeight: '220px',
+                        overflowY: 'auto',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--bg-primary)'
+                      }}
+                    >
+                      {visibleStudents.length === 0 ? (
+                        <div style={{ padding: '18px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                          No matching students found.
+                        </div>
+                      ) : visibleStudents.map(s => {
+                        const isSelected = Boolean(issueStudent) && s.admission_number === issueStudent;
+                        const className = s.class_name || classes.find(c => c.id === s.class_id)?.name || '';
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            disabled={savingCard}
+                            onClick={() => setIssueStudent(s.admission_number)}
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                              padding: '10px 12px',
+                              border: 'none',
+                              borderBottom: '1px solid var(--border-color)',
+                              backgroundColor: isSelected ? 'var(--primary-light)' : 'transparent',
+                              color: 'var(--text-primary)',
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                              fontFamily: 'inherit'
+                            }}
+                          >
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: isSelected ? 700 : 600, fontSize: '0.88rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {s.full_name}
+                              </div>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                                <code>{s.admission_number}</code>{className ? ` · ${className}` : ''}
+                              </div>
+                            </div>
+                            {isSelected && <CheckCircle size={16} color="var(--primary)" style={{ flexShrink: 0 }} />}
+                          </button>
+                        );
+                      })}
+                      {matchingStudents.length > visibleStudents.length && (
+                        <div style={{ padding: '8px 12px', textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          Showing first {visibleStudents.length} of {matchingStudents.length} students — type to narrow results.
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '18px' }}>
+                      <button type="button" className="btn btn-secondary" disabled={savingCard} onClick={() => setIssuingCard(null)}>Cancel</button>
+                      <button type="submit" className="btn btn-primary" disabled={savingCard || !selectedStudentObj}>{savingCard ? 'Issuing…' : 'Issue card'}</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </ModalPortal>
+          );
+        })()}
         {invoicePeriod && (
-          <div className="modal-overlay"><div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Invoice period">
-            <h3>Set invoice term/session</h3>
-            <p>Use the period this fee was billed for. Unclassified outstanding fees block result access until reviewed.</p>
-            <form onSubmit={handleInvoicePeriod}>
-              <label>Term<select required className="form-control" value={invoicePeriod.term} onChange={e => setInvoicePeriod({ ...invoicePeriod, term: e.target.value })}>
-                <option value="">Select term</option>{['1st Term', '2nd Term', '3rd Term'].map(t => <option key={t}>{t}</option>)}
-              </select></label>
-              <label>Academic session<input required className="form-control" pattern="[0-9]{4}/[0-9]{4}" placeholder="2026/2027" value={invoicePeriod.academic_year} onChange={e => setInvoicePeriod({ ...invoicePeriod, academic_year: e.target.value })} /></label>
-              <button className="btn btn-primary" disabled={savingPeriod}>Save period</button>
-              <button type="button" className="btn btn-secondary" disabled={savingPeriod} onClick={() => setInvoicePeriod(null)}>Cancel</button>
-            </form>
-          </div></div>
+          <ModalPortal>
+            <div className="modal-overlay" onClick={() => !savingPeriod && setInvoicePeriod(null)}>
+              <div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Invoice period" style={{ maxWidth: '460px', backgroundColor: 'var(--bg-surface)' }} onClick={e => e.stopPropagation()}>
+                <button type="button" className="modal-close" aria-label="Close invoice period modal" disabled={savingPeriod} onClick={() => setInvoicePeriod(null)}>✕</button>
+                <h3 style={{ margin: '0 0 8px 0', paddingRight: '36px' }}>Set invoice term/session</h3>
+                <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>Use the period this fee was billed for. Unclassified outstanding fees block result access until reviewed.</p>
+                <form onSubmit={handleInvoicePeriod}>
+                  <div className="form-group">
+                    <label>Term
+                      <select required className="form-control" value={invoicePeriod.term} onChange={e => setInvoicePeriod({ ...invoicePeriod, term: e.target.value })}>
+                        <option value="">Select term</option>{['1st Term', '2nd Term', '3rd Term'].map(t => <option key={t}>{t}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="form-group">
+                    <label>Academic session
+                      <input required className="form-control" pattern="[0-9]{4}/[0-9]{4}" placeholder="2026/2027" value={invoicePeriod.academic_year} onChange={e => setInvoicePeriod({ ...invoicePeriod, academic_year: e.target.value })} />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '18px' }}>
+                    <button type="button" className="btn btn-secondary" disabled={savingPeriod} onClick={() => setInvoicePeriod(null)}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={savingPeriod}>{savingPeriod ? 'Saving…' : 'Save period'}</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </ModalPortal>
         )}
 
         {/* Print PIN Cards Modal */}

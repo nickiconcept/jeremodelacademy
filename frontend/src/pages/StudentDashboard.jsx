@@ -10,6 +10,7 @@ import { useGlobalUI } from '../contexts/GlobalUIContext';
 import Swal from 'sweetalert2';
 import StudentSowTab from '../components/StudentSowTab';
 import MobileStudentOverview from '../components/MobileStudentOverview';
+import ModalPortal from '../components/ModalPortal';
 
 export default function StudentDashboard({ user, settings, activeTab, subTab, onSelectTab }) {
   const { showAlert } = useGlobalUI();
@@ -833,6 +834,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: ENTER RESULT VERIFICATION PIN
           ========================================== */}
       {showPinModal && selectedTermForRC && (
+        <ModalPortal>
         <div className="modal-overlay">
           <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
             {/* Modal Hero */}
@@ -872,6 +874,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ==========================================
@@ -890,6 +893,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: RECEIPT PRINT LAYOUT
           ========================================== */}
       {activeReceipt && (
+        <ModalPortal>
         <div className="modal-overlay">
           <div className="modal-content glass-panel receipt-modal" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', overflow: 'hidden', padding: 0 }}>
             <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
@@ -1008,6 +1012,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ==========================================
@@ -1066,8 +1071,9 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
 
       {/* PIN History Modal */}
       {showHistoryModal && historyTerm && (
-        <div className="modal-overlay history-modal-overlay" style={{ zIndex: 1050 }}>
-          <div className="modal-content history-modal" style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden' }}>
+        <ModalPortal>
+        <div className="modal-overlay history-modal-overlay">
+          <div className="modal-content glass-panel history-modal" style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden', backgroundColor: 'var(--bg-surface)' }}>
             <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)' }}>
               <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <History size={20} /> PIN Usage History
@@ -1119,6 +1125,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
     </div>
