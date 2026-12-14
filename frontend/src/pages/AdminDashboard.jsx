@@ -465,6 +465,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [teacherClassFilter, setTeacherClassFilter] = useState('');
   const [showArchivedTeachers, setShowArchivedTeachers] = useState(false);
 
+  const [feeSearch, setFeeSearch] = useState('');
   const [feeStudentFilter, setFeeStudentFilter] = useState('');
   const [feeClassFilter, setFeeClassFilter] = useState('');
   const [feeCategoryFilter, setFeeCategoryFilter] = useState('');
@@ -3305,10 +3306,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               const visibleInvoiceStudents = invoiceStudents.filter(student =>
                 !selectedInvoiceClassName || student.class_name === selectedInvoiceClassName
               );
+              const feeQuery = feeSearch.trim().toLowerCase();
               const uniqueStudentList = invoiceStudents.filter(st => {
+                const matchesSearch = !feeQuery || [st.full_name, st.admission_number, st.class_name].some(val =>
+                  String(val || '').toLowerCase().includes(feeQuery)
+                );
                 const matchesStudent = feeStudentFilter === '' || String(st.student_id) === feeStudentFilter;
                 const matchesClass = feeClassFilter === '' || st.class_name === classes.find(c => c.id === parseInt(feeClassFilter))?.name;
-                return matchesStudent && matchesClass;
+                return matchesSearch && matchesStudent && matchesClass;
               });
 
               return (
@@ -3332,9 +3337,21 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                   {/* Search & Filter Controls */}
                   <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+                    <input
+                      type="text"
+                      className="form-control"
+                      style={{ flex: '1 1 220px', minWidth: 0, padding: '10px' }}
+                      aria-label="Search invoices by student name, admission number, or class"
+                      placeholder="Search student by name or admission number..."
+                      value={feeSearch}
+                      onChange={(e) => {
+                        setFeeSearch(e.target.value);
+                        setBillingPage(1);
+                      }}
+                    />
                     <select
                       className="form-control"
-                      style={{ flex: 1, minWidth: '220px', padding: '10px' }}
+                      style={{ flex: '1 1 200px', minWidth: 0, padding: '10px' }}
                       aria-label="Filter invoices by student"
                       value={feeStudentFilter}
                       onChange={(e) => {
@@ -3351,7 +3368,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     </select>
                     <select
                       className="form-control"
-                      style={{ width: '200px', padding: '10px' }}
+                      style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                       aria-label="Filter invoices by class"
                       value={feeClassFilter}
                       onChange={(e) => {
