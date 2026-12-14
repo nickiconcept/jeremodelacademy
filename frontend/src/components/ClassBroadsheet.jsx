@@ -250,10 +250,10 @@ export default function ClassBroadsheet({ data, className, term, session, settin
             </div>
           )}
           {onClassSelect && (
-            <div className="no-print">
+            <div className="no-print" style={{ maxWidth: '100%' }}>
               <select
                 className="form-control"
-                style={{ width: '250px' }}
+                style={{ width: 'min(100%, 250px)' }}
                 value={selectedClassId || ''}
                 onChange={(e) => onClassSelect(e.target.value)}
               >
@@ -265,7 +265,7 @@ export default function ClassBroadsheet({ data, className, term, session, settin
             </div>
           )}
           {!hideExport && (
-            <div style={{ display: 'flex', gap: '10px' }} className="no-print">
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }} className="no-print">
               <button className="btn btn-secondary" onClick={handleExportExcel} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Download size={16} /> Export to Excel
               </button>

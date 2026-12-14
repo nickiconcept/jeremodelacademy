@@ -826,7 +826,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
 
             {/* Detailed Table */}
                         {showUploadDetails && resultProgress?.details && resultProgress.details.length > 0 && (
-              <div style={{ overflowX: 'auto', marginTop: '10px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+              <div className="table-container" style={{ marginTop: '10px' }}>
                 <table className="school-table" style={{ width: '100%', fontSize: '0.9rem', margin: 0 }}>
                   <thead style={{ backgroundColor: '#f8fafc' }}>
                     <tr>
@@ -897,6 +897,17 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
           onBack={() => setActiveSubTab('overview')} 
         />
       )}
+      {activeSubTab === 'remarks' && !assignments.formClass && (
+        <div className="glass-panel" style={{ padding: '28px', backgroundColor: 'var(--bg-surface)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px', gap: '16px', textAlign: 'center' }}>
+            <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(59,130,246,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Sparkles size={32} style={{ color: 'var(--primary)' }} />
+            </div>
+            <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>Manage Remarks</h3>
+            <p style={{ color: 'var(--text-muted)', maxWidth: '400px', margin: 0 }}>You must be assigned as a Form Master to manage class teacher remarks.</p>
+          </div>
+        </div>
+      )}
 
       {/* ==========================================
           TAB 2: GRADES ENTRY SHEET (SPREADSHEET LAYOUT)
@@ -904,7 +915,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {activeSubTab === 'grades' && !selectedClassSubject && (
         <div className="glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
           {/* Premium Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <Pencil size={24} color="white" />
@@ -918,7 +929,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
               <FileText size={14} /> {assignments.subjects.length} subject{assignments.subjects.length !== 1 ? 's' : ''} assigned
             </div>
           </div>
-          <div style={{ padding: '24px' }}>
+          <div className="teacher-panel-body">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
               {assignments.subjects.length === 0 ? (
                 <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px', gap: '12px', textAlign: 'center' }}>
@@ -958,7 +969,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {activeSubTab === 'grades' && selectedClassSubject && (
         <div className="glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
           {/* Premium Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <button
                 className="btn no-print"
@@ -993,7 +1004,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
             )}
           </div>
 
-          <div style={{ padding: '24px' }}>
+          <div className="teacher-panel-body">
             {/* Student Search */}
             <div style={{ marginBottom: '20px' }}>
               <div style={{ position: 'relative', maxWidth: '360px' }}>
@@ -1104,7 +1115,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {activeSubTab === 'attendance' && assignments.formClass && (
         <div className="glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
           {/* Premium Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <CheckSquare size={24} color="white" />
@@ -1115,9 +1126,9 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
               </div>
             </div>
           </div>
-          <div style={{ padding: '24px' }}>
+          <div className="teacher-panel-body">
           {/* Sub Navigation for Attendance */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }} className="no-print">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '24px' }} className="no-print">
             <button
               onClick={() => setActiveAttendanceSubTab('take')}
               style={{
@@ -1156,11 +1167,11 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>Select the date and mark each student's roll call status.</p>
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }} className="no-print">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', width: '100%', maxWidth: '380px' }} className="no-print">
                   <input
                     type="date"
                     className="form-control"
-                    style={{ width: '170px' }}
+                    style={{ flex: '1 1 150px', minWidth: 0 }}
                     value={attendanceDate}
                     onChange={(e) => { setAttendanceDate(e.target.value); fetchAttendance(assignments.formClass.id, e.target.value); }}
                     min={(!settings.allow_past_attendance && !(user.permissions || []).includes('can_take_past_attendance')) ? getLocalDateString() : undefined}
@@ -1182,7 +1193,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
                 />
               </div>
 
-              <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+              <div className="table-container" style={{ margin: 0 }}>
                 <table className="school-table" style={{ width: '100%', margin: 0 }}>
                   <thead style={{ backgroundColor: '#f8fafc' }}>
                     <tr>
@@ -1303,7 +1314,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
                   <button className="btn btn-secondary no-print" style={{ display: 'flex', alignItems: 'center', gap: '6px' }} onClick={handleDownloadAttendancePDF}><Download size={15} /> Download PDF</button>
                 </div>
               </div>
-              <div ref={attendanceReportRef} style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid var(--border-color)', backgroundColor: '#fff', padding: '10px' }}>
+              <div ref={attendanceReportRef} className="table-container" style={{ margin: 0 }}>
                 <table className="school-table" style={{ width: '100%', margin: 0 }}>
                   <thead style={{ backgroundColor: '#f8fafc' }}>
                     <tr>
@@ -1390,9 +1401,9 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
           TAB 4: CLASS BROADSHEET MATRIX (FORM MASTER)
           ========================================== */}
       {activeSubTab === 'broadsheet' && assignments.formClass && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+        <div className="glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
           {/* Premium Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <FileSpreadsheet size={24} color="white" />
@@ -1406,14 +1417,16 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
             </div>
             {/* The ClassBroadsheet component below provides its own Download PDF and Export to Excel buttons */}
           </div>
-          <ClassBroadsheet
-            data={broadsheetData}
-            className={assignments.formClass.name}
-            term={settings.active_term}
-            session={settings.active_session}
-            settings={settings}
-            hideExport={true}
-          />
+          <div className="teacher-panel-body">
+            <ClassBroadsheet
+              data={broadsheetData}
+              className={assignments.formClass.name}
+              term={settings.active_term}
+              session={settings.active_session}
+              settings={settings}
+              hideExport={true}
+            />
+          </div>
         </div>
       )}
       {activeSubTab === 'broadsheet' && !assignments.formClass && (
@@ -1543,7 +1556,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {activeSubTab === 'schemes' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
           {/* Premium Hero Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <BookOpen size={24} color="white" />
@@ -1808,7 +1821,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {activeSubTab === 'students' && assignments.formClass && (
         <div className="glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
           {/* Premium Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+          <div className="portal-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <Users size={24} color="white" />
@@ -1838,7 +1851,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
             )}
           </div>
 
-          <div style={{ padding: '24px' }}>
+          <div className="teacher-panel-body">
             {/* Search bar */}
             <div style={{ marginBottom: '20px' }}>
               <div style={{ position: 'relative', maxWidth: '360px' }}>
@@ -1863,7 +1876,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
                 <p style={{ margin: 0 }}>No students enrolled in {assignments.formClass.name} yet.</p>
               </div>
             ) : (
-              <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+              <div className="table-container" style={{ margin: 0 }}>
                 <table className="school-table" style={{ width: '100%', margin: 0 }}>
                   <thead style={{ backgroundColor: '#f8fafc' }}>
                     <tr>
@@ -1949,12 +1962,14 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
           MY STUDENTS â€” REGISTER MODAL
           ========================================== */}
       {showStudentModal && assignments.formClass && createPortal(
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)', maxWidth: '540px', width: '95%' }}>
-            <button className="modal-close" onClick={() => setShowStudentModal(false)}>âœ•</button>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <Plus size={20} style={{ color: 'var(--primary)' }} /> Register New Student
-            </h3>
+        <div className="modal-overlay registration-modal-overlay">
+          <div className="modal-content glass-panel registration-modal student-registration-modal" style={{ backgroundColor: 'var(--bg-surface)', maxWidth: '540px', width: '95%' }}>
+            <div className="registration-modal__header">
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <Plus size={20} style={{ color: 'var(--primary)' }} /> Register New Student
+              </h3>
+              <button className="modal-close" onClick={() => setShowStudentModal(false)} aria-label="Close student registration">✕</button>
+            </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '20px' }}>
               Registering into: <strong style={{ color: 'var(--primary)' }}>{assignments.formClass.name}</strong> 
               <span style={{ marginLeft: '8px', padding: '2px 8px', background: 'rgba(0, 0, 0, 0.05)', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 'bold' }}>
@@ -1962,9 +1977,9 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
               </span>
             </p>
             <form onSubmit={handleRegisterStudent} style={{ marginTop: '20px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '15px' }}>
+              <div className="student-registration-form__photo" style={{ display: 'flex', flexDirection: 'column', marginBottom: '15px' }}>
                   <label style={{ marginBottom: '5px', fontWeight: 'bold' }}>Passport Photo (Max 150kb):</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
                     {studentForm.passport_photo && (
                       <img src={studentForm.passport_photo} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #ccc' }} />
                     )}

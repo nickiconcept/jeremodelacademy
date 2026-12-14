@@ -386,12 +386,12 @@ export default function LandingPage({ settings, onEnterPortal }) {
                 </button>
                 
                 <div style={{ 
-                  maxHeight: openFeature === i ? '200px' : '0', 
+                  maxHeight: openFeature === i ? '420px' : '0', 
                   overflow: 'hidden', 
                   transition: 'max-height 0.3s ease-in-out',
                   opacity: openFeature === i ? 1 : 0
                 }}>
-                  <div style={{ padding: '0 20px 24px 80px' }}>
+                  <div className="lp-feature-card__body">
                     <p className="lp-feature-card__desc" style={{ margin: 0, fontSize: '0.9rem', lineHeight: '1.5', color: 'var(--lp-text-muted)' }}>
                       {f.desc}
                     </p>

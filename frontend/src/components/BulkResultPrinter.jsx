@@ -152,7 +152,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
       </div>
 
       <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'flex-end', padding: '20px 0', borderBottom: '1px solid #e2e8f0', marginBottom: '20px' }} className="no-print">
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>Select Class Arm</label>
           <select
             className="form-control"
@@ -165,7 +165,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
           </select>
         </div>
 
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>School Term</label>
           <select
             className="form-control"
@@ -178,7 +178,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
           </select>
         </div>
 
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>School Year</label>
           <select
             className="form-control"
@@ -247,16 +247,18 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
 
       {/* BULK PRINT AREA */}
       {!loading && bulkData.length > 0 && (
-        <div className="bulk-print-container print-area" ref={bulkRef}>
-          {bulkData.map((studentReportData, idx) => (
-            <div key={idx} className="bulk-single-card-page" style={{ marginBottom: '30px' }}>
-              <ReportCard
-                data={studentReportData}
-                settings={settings}
-                isBulk={true}
-              />
-            </div>
-          ))}
+        <div className="report-card-scroll-viewport">
+          <div className="bulk-print-container print-area" ref={bulkRef}>
+            {bulkData.map((studentReportData, idx) => (
+              <div key={idx} className="bulk-single-card-page" style={{ marginBottom: '30px' }}>
+                <ReportCard
+                  data={studentReportData}
+                  settings={settings}
+                  isBulk={true}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

@@ -196,14 +196,13 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
   // ── Tab bar style (inline — no Bootstrap dependency) ────────────
   const tabBtnStyle = (key) => ({
     display: 'inline-flex', alignItems: 'center', gap: '6px',
-    padding: '9px 16px', border: '1px solid',
-    borderColor: activeTab === key ? '#0EA5E9' : '#dee2e6',
-    borderBottom: activeTab === key ? '2px solid #0EA5E9' : '1px solid #dee2e6',
-    background: activeTab === key ? '#E0F2FE' : '#fff',
-    color: activeTab === key ? '#0284C7' : '#555',
+    padding: '9px 14px', border: '1px solid',
+    borderColor: activeTab === key ? '#0EA5E9' : 'var(--border-color, #dee2e6)',
+    background: activeTab === key ? '#E0F2FE' : 'var(--bg-surface, #fff)',
+    color: activeTab === key ? '#0284C7' : 'var(--text-secondary, #555)',
     fontWeight: activeTab === key ? 700 : 500,
-    fontSize: '0.86rem', borderRadius: '8px 8px 0 0',
-    cursor: 'pointer', marginRight: '4px', marginBottom: '-1px',
+    fontSize: '0.84rem', borderRadius: '10px',
+    cursor: 'pointer', whiteSpace: 'nowrap',
     transition: 'all 0.2s ease',
   });
 
@@ -221,17 +220,17 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
 
   if (loading) return (
     <div className="card" style={{ padding: '60px', textAlign: 'center' }}>
-      <div className="spinner-border text-primary mx-auto" style={{ width: '2.5rem', height: '2.5rem' }} />
-      <p className="mt-3 text-muted">Loading Website CMS…</p>
+      <span className="spinner" style={{ width: '2.5rem', height: '2.5rem', borderColor: 'var(--border-color)', borderTopColor: 'var(--primary)' }} />
+      <p style={{ marginTop: '12px', color: 'var(--text-muted)' }}>Loading Website CMS…</p>
     </div>
   );
 
   return (
     <div className="card" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-      <div style={{ padding: '24px' }}>
+      <div className="admin-panel-body" style={{ padding: '24px' }}>
 
         {/* ── HERO HEADER ───────────────────────────────────────────── */}
-        <div style={HERO_STYLE}>
+        <div className="portal-bleed-header" style={HERO_STYLE}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '12px', display: 'flex' }}>
               <Globe size={28} />
@@ -258,7 +257,7 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
         </div>
 
         {/* ── TAB BAR ────────────────────────────────────────────────── */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '2px solid #dee2e6', marginBottom: '24px' }}>
+        <div className="admin-website-tabs">
           {TABS.map(t => (
             <button key={t.key} style={tabBtnStyle(t.key)} onClick={() => setActiveTab(t.key)}>
               {t.icon} {t.label}
@@ -310,14 +309,14 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
             {/* Logo Settings */}
             <div style={{ gridColumn: '1 / -1', marginTop: '10px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
               <h6 style={{ fontWeight: 700, marginBottom: '12px', color: '#1e293b' }}>School Logo</h6>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
                 {settings?.school_logo_url && (
                   <img src={settings.school_logo_url} alt="Logo" style={{ height: '60px', borderRadius: '8px', border: '1px solid #e2e8f0' }} />
                 )}
-                <div>
+                <div style={{ minWidth: 0, flex: '1 1 220px' }}>
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px', color: '#334155' }}>Upload New Logo (JPG/PNG)</label>
                   <input type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleUploadLogo} disabled={isBusy('school')}
-                    style={{ padding: '6px 12px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', backgroundColor: '#fff' }} />
+                    style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: '6px 12px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', backgroundColor: '#fff' }} />
                 </div>
               </div>
             </div>
@@ -409,14 +408,14 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
               
             <div style={{ paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
               <h6 style={{ fontWeight: 700, marginBottom: '12px', color: '#1e293b' }}>About Us Image</h6>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
                 {settings?.about_us_image_url && (
                   <img src={settings.about_us_image_url} alt="About Us" style={{ height: '80px', borderRadius: '8px', border: '1px solid #e2e8f0', objectFit: 'cover' }} />
                 )}
-                <div>
+                <div style={{ minWidth: 0, flex: '1 1 220px' }}>
                   <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px', color: '#334155' }}>Upload Image (JPG/PNG/WEBP)</label>
                   <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onChange={handleUploadAboutImage} disabled={isBusy('about')}
-                    style={{ padding: '6px 12px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', backgroundColor: '#fff' }} />
+                    style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: '6px 12px', border: '1px solid #dde5f0', borderRadius: '8px', fontSize: '0.9rem', backgroundColor: '#fff' }} />
                 </div>
               </div>
             </div>
@@ -452,8 +451,8 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
               </div>
             )
             : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+              <div className="table-container" style={{ margin: 0 }}>
+                <table className="school-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
                     <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                       {['Title', 'Date', 'Description', 'Image', 'Actions'].map(h => (
@@ -476,13 +475,15 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
                             ? <img src={ev.image_url} alt="" style={{ height: '40px', width: '60px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #e2e8f0' }} />
                             : <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontStyle: 'italic' }}>No image</span>}
                         </td>
-                        <td style={{ padding: '12px 14px' }}>
-                          <button onClick={() => openEditEvent(ev)}
-                            style={{ marginRight: '6px', padding: '5px 12px', background: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE', borderRadius: '6px', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer' }}>Edit</button>
-                          <button onClick={() => handleDeleteEvent(ev.id)}
-                            style={{ padding: '5px 10px', background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem' }}>
-                            <Trash2 size={13} />
-                          </button>
+                        <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+                            <button onClick={() => openEditEvent(ev)}
+                              style={{ padding: '5px 12px', background: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE', borderRadius: '6px', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>Edit</button>
+                            <button onClick={() => handleDeleteEvent(ev.id)}
+                              style={{ padding: '5px 10px', background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

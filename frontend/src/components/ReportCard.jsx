@@ -1,8 +1,8 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import ReactDOM from 'react-dom';
 import { ArrowLeft, Award, Download } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 import api from '../utils/api';
+import ModalPortal from './ModalPortal';
 
 export default function ReportCard({ data, settings, onClose, closeLabel, isBulk = false, autoDownload = false, allowAiGeneration = false }) {
   const { student = {}, grades = [], attendance, term, academic_year, position, total_students, class_average, behavioral } = data || {};
@@ -160,12 +160,12 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
         
         {/* Navigation / Action bar (Hidden in bulk printing loop to avoid duplicate header bars) */}
         {!isBulk && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px', alignItems: 'center' }} className="no-print">
+          <div className="report-card-actions-bar no-print">
             <button className="btn btn-secondary" onClick={onClose || (() => window.history.back())} style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #ccc', padding: '8px 16px', fontSize: '0.85rem' }}>
               <ArrowLeft size={16} />
               <span>{closeLabel ? closeLabel : onClose ? 'Back to Results' : 'Back to Dashboard'}</span>
             </button>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="report-card-actions-bar__right">
               <span className="badge badge-success" style={{ padding: '6px 12px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <Award size={14} />
                 {resultBadgeLabel}
@@ -185,6 +185,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
             AI remark note: {aiError}
           </div>
         )}
+        <div className={isBulk ? '' : 'report-card-scroll-viewport'}>
         <div className="modern-report-card print-area" ref={reportRef}>
           
           {/* HEADER BANNER */}
@@ -558,6 +559,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
           </div>
 
         </div>
+        </div>
 
         {/* EMBEDDED A4 PRINT MEDIA STYLES */}
         <style>{`
@@ -906,5 +908,5 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
     return modalContent;
   }
   
-  return ReactDOM.createPortal(modalContent, document.body);
+  return <ModalPortal>{modalContent}</ModalPortal>;
 }

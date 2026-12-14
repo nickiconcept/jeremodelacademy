@@ -85,6 +85,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
     dashboard: 'Dashboard', students: user.role === 'teacher' ? 'My Students' : 'Students', teachers: 'Teachers',
     classes: 'Classes', subjects: 'Subjects', timetable: user.role === 'teacher' ? 'My Timetable' : 'Timetable',
     attendance: 'Attendance', grades: 'Enter Marks', broadsheet: 'Class Results', behavioral: 'Evaluate Students',
+    remarks: 'Manage Remarks',
     schemes: 'Scheme of Work', results: 'My Results', fees: user.role === 'student' ? 'Fees & Payments' : 'School Fees',
     rules: 'School Rules', 'student-results': 'Student Results', settings: 'Settings', logs: 'Activity Logs',
   };
@@ -396,7 +397,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
                   </div>
                   <div style={{ gridColumn: 'span 2' }}>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Parent Email</strong>
-                    <p style={{ margin: '3px 0 0 0', fontWeight: '500' }}>{user.parent_email || 'N/A'}</p>
+                    <p style={{ margin: '3px 0 0 0', fontWeight: '500', overflowWrap: 'anywhere' }}>{user.parent_email || 'N/A'}</p>
                   </div>
                 </>
               )}

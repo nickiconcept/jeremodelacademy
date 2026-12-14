@@ -153,7 +153,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
           {/* Sub-Tab 1: School Year & Term */}
           {settingsSubTab === 'academic' && (
             <div className="admin-settings-page">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+              <div className="portal-bleed-header" style={{ display: 'flex', alignItems: 'center', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
                 <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }}>
                   <CalendarCheck size={24} color="white" />
                 </div>
@@ -166,14 +166,14 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
               </div>
               
               <form onSubmit={handleUpdateSettings}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '32px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px', marginBottom: '32px' }}>
                   
                   <div className="form-group" style={{ margin: 0, padding: '20px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '16px', fontSize: '0.95rem' }}>
                       <CalendarCheck size={18} style={{ color: 'var(--primary)' }} />
                       Current School Year
                     </label>
-                    <div style={{ display: 'flex', gap: '10px' }}>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                       <select
                         className="form-control"
                         value={sessions.find(s => s.session_name === settingsForm.active_session)?.id || ''}
@@ -185,7 +185,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                             if (sess) setSettingsForm(prev => ({ ...prev, active_session: sess.session_name }));
                           }
                         }}
-                        style={{ flex: 1, backgroundColor: 'var(--bg-surface)' }}
+                        style={{ flex: '1 1 160px', minWidth: 0, backgroundColor: 'var(--bg-surface)' }}
                       >
                         <option value="">-- Choose School Year --</option>
                         {sessions.map((s, idx) => (
@@ -246,7 +246,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                   <Lock size={20} color="var(--primary)" />
                   Permissions & Constraints
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '32px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px', marginBottom: '32px' }}>
                   <div className="form-group" style={{ margin: 0, padding: '20px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '16px', fontSize: '0.95rem' }}>
                       <Clock size={18} style={{ color: 'var(--primary)' }} />
@@ -429,11 +429,11 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                   <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <FileText size={18} /> Official Signatures & Dates
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
 
                     
                     <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1', padding: '16px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
                         <div>
                           <label>Principal / Headmaster Name</label>
                           <input type="text" className="form-control" value={settingsForm.principal_name} onChange={e => setSettingsForm({ ...settingsForm, principal_name: e.target.value })} placeholder="e.g. Principal Stamp (JMA)" style={{ marginBottom: '16px' }} />
@@ -494,7 +494,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
               <div style={{ paddingTop: '24px' }}>
                 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '24px' }}>
-                  <div style={{ padding: '20px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
+                  <div style={{ minWidth: 0, padding: '20px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
                     <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem' }}>Add New Skill</h4>
                     <form onSubmit={handleSkillCreate}>
                       <div className="form-group">
@@ -535,7 +535,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                     </form>
                   </div>
                   
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem' }}>Existing Skills</h4>
                     <div className="table-container" style={{ margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
                       <table className="school-table" style={{ margin: 0 }}>

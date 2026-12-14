@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, CalendarCheck, ChevronRight, ClipboardList, FileSpreadsheet, Users } from 'lucide-react';
+import { BookOpen, CalendarCheck, ChevronRight, FileSpreadsheet, Sparkles, Users } from 'lucide-react';
 
 export default function MobileTeacherOverview({ user, assignments, timetables, resultProgress, onNavigate, onOpenAssignment }) {
   const today = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date());
@@ -22,6 +22,7 @@ export default function MobileTeacherOverview({ user, assignments, timetables, r
           <div className="mobile-teacher-overview__form-actions">
             <button type="button" onClick={() => onNavigate('attendance')}><CalendarCheck size={18} />Attendance</button>
             <button type="button" onClick={() => onNavigate('students')}><Users size={18} />Students</button>
+            <button type="button" onClick={() => onNavigate('remarks')}><Sparkles size={18} />Manage Remarks</button>
           </div>
         </div>
       ) : (

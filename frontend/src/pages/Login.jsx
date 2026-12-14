@@ -52,25 +52,10 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'grid',
-      gridTemplateColumns: '1fr 1fr',
-      background: 'var(--bg-primary)',
-      overflow: 'hidden',
-    }}>
+    <div className="login-layout">
 
       {/* ── Left Branding Panel ── */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '60px 48px',
-        background: 'linear-gradient(150deg, var(--secondary) 0%, #0a1929 60%, #051121 100%)',
-        position: 'relative',
-        overflow: 'hidden',
-      }}>
+      <div className="login-brand-panel">
         {/* Blob decorations */}
         <div aria-hidden="true" style={{
           position: 'absolute', top: '-80px', right: '-60px',
@@ -86,7 +71,7 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
         }} />
 
         {/* School logo */}
-        <div style={{
+        <div className="login-brand-panel__logo-wrap" style={{
           position: 'relative',
           marginBottom: '28px',
           display: 'flex',
@@ -101,7 +86,7 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
               boxShadow: '0 8px 22px rgba(0,0,0,0.2)'
             }} />
           ) : (
-            <div style={{
+            <div className="login-brand-panel__logo-fallback" style={{
               width: '88px', height: '88px', borderRadius: '20px',
               background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.24)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -114,14 +99,14 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
         </div>
 
         {/* School name */}
-        <h2 style={{
+        <h2 className="login-brand-panel__title" style={{
           fontSize: '1.8rem', fontWeight: '800', color: '#fff',
           textAlign: 'center', margin: '0 0 8px 0', letterSpacing: '-0.02em',
           animation: 'fadeSlideUp 0.5s 0.08s ease both',
         }}>
           Jere Model Academy
         </h2>
-        <p style={{
+        <p className="login-brand-panel__subtitle" style={{
           fontSize: '0.78rem', fontWeight: '700',
           color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em',
           textTransform: 'uppercase', margin: '0 0 48px 0',
@@ -131,64 +116,53 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
         </p>
 
         {/* Feature pills */}
-        {[
-          '📊 Academic Results & Report Cards',
-          '💳 Fee Tracking & Payment Receipts',
-          '📋 Attendance & Class Records',
-          '🔐 Secure PIN-based Result Checks',
-        ].map((item, i) => (
-          <div key={i} style={{
-            display: 'flex', alignItems: 'center', gap: '12px',
-            padding: '11px 18px',
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.10)',
-            borderRadius: 'var(--radius-md)',
-            width: '100%', maxWidth: '320px',
-            marginBottom: '10px',
-            color: 'rgba(255,255,255,0.82)',
-            fontSize: '0.85rem', fontWeight: '500',
-            animation: `fadeSlideUp 0.5s ${0.18 + i * 0.07}s ease both`,
-          }}>
-            {item}
-          </div>
-        ))}
+        <div className="login-features-list" style={{ width: '100%', maxWidth: '320px' }}>
+          {[
+            '📊 Academic Results & Report Cards',
+            '💳 Fee Tracking & Payment Receipts',
+            '📋 Attendance & Class Records',
+            '🔐 Secure PIN-based Result Checks',
+          ].map((item, i) => (
+            <div key={i} style={{
+              display: 'flex', alignItems: 'center', gap: '12px',
+              padding: '11px 18px',
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.10)',
+              borderRadius: 'var(--radius-md)',
+              width: '100%',
+              marginBottom: '10px',
+              color: 'rgba(255,255,255,0.82)',
+              fontSize: '0.85rem', fontWeight: '500',
+              animation: `fadeSlideUp 0.5s ${0.18 + i * 0.07}s ease both`,
+            }}>
+              {item}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* ── Right Form Panel ── */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '60px 48px',
-        background: 'var(--bg-primary)',
-        position: 'relative',
-      }}>
+      <div className="login-form-panel">
         {/* Back button */}
         {onBack && (
           <button
+            type="button"
             onClick={onBack}
-            className="btn btn-ghost"
-            style={{
-              position: 'absolute', top: '28px', left: '28px',
-              fontSize: '0.82rem',
-              display: 'flex', alignItems: 'center', gap: '6px',
-              padding: '8px 14px',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-full)',
-            }}
+            className="login-back-btn"
+            aria-label="Back to Home"
+            title="Back to Home"
           >
-            <ArrowLeft size={15} /> Back to Home
+            <ArrowLeft size={18} />
           </button>
         )}
 
-        <div style={{
+        <div className="login-form-panel__inner" style={{
           width: '100%',
           maxWidth: '400px',
           animation: 'fadeSlideUp 0.5s ease both',
         }}>
           {/* Heading */}
-          <div style={{ marginBottom: '36px' }}>
+          <div className="login-form-panel__heading" style={{ marginBottom: '36px' }}>
             <h2 style={{ fontSize: '1.75rem', fontWeight: '800', margin: '0 0 8px 0', color: 'var(--text-primary)' }}>
               {recoveringPassword ? 'Reset your password' : 'Welcome back 👋'}
             </h2>

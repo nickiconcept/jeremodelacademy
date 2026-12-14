@@ -39,8 +39,8 @@ export default function RequiredStaffSignature({ onComplete, onLogout }) {
   };
 
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--bg-primary)' }}>
-      <section className="glass-panel" style={{ width: '100%', maxWidth: 520, padding: 32, background: 'var(--bg-surface)' }}>
+    <main className="onboarding-main">
+      <section className="glass-panel onboarding-card" style={{ maxWidth: 520 }}>
         <h1 style={{ marginTop: 0 }}>Add your signature</h1>
         <p>Your staff profile is missing a signature. Add it before continuing to the portal.</p>
         {error && <p role="alert" style={{ color: 'var(--danger)' }}>{error}</p>}
@@ -52,8 +52,8 @@ export default function RequiredStaffSignature({ onComplete, onLogout }) {
             </div>
           ) : <SignaturePad onSave={setSignature} />}
           <p style={{ margin: 0 }}>After drawing, click Accept Signature to confirm it.</p>
-          <label>Or upload your signature image
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUpload} disabled={saving || uploading} />
+          <label style={{ display: 'grid', gap: 6 }}>Or upload your signature image
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUpload} disabled={saving || uploading} style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }} />
           </label>
           <button className="btn btn-primary" type="submit" disabled={saving || uploading || !signature}>
             {saving ? 'Saving signature…' : uploading ? 'Reading image…' : 'Save signature and continue'}

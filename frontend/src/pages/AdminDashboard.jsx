@@ -2324,11 +2324,11 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
 
                 {/* Search & Filter Controls */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px', flexWrap: 'wrap' }}>
+                <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                   <input
                     type="text"
                     className="form-control"
-                    style={{ flex: 1, minWidth: '200px', padding: '10px' }}
+                    style={{ flex: '1 1 200px', minWidth: 0, padding: '10px' }}
                     placeholder="Search student by name or admission number..."
                     value={studentSearch}
                     onChange={(e) => { setStudentSearch(e.target.value); setStudentPage(1); }}
@@ -2337,7 +2337,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     <select
                       aria-label="Filter students by class"
                       className="form-control"
-                      style={{ width: '200px', padding: '10px' }}
+                      style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                       value={studentClassFilter}
                       onChange={(e) => { setStudentClassFilter(e.target.value); setStudentPage(1); }}
                     >
@@ -2510,18 +2510,18 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
             </div>
 
             {/* Search & Filter Controls */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+            <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
               <input
                 type="text"
                 className="form-control"
-                style={{ flex: 1, minWidth: '250px', padding: '10px' }}
+                style={{ flex: '1 1 250px', minWidth: 0, padding: '10px' }}
                 placeholder="Search teacher by name or username..."
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
               />
               <select
                 className="form-control"
-                style={{ width: '200px', padding: '10px' }}
+                style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                 value={teacherClassFilter}
                 onChange={(e) => setTeacherClassFilter(e.target.value)}
               >
@@ -2672,18 +2672,18 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </div>
 
               {/* Search & Filter Controls */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+              <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                 <input
                   type="text"
                   className="form-control"
-                  style={{ flex: 1, minWidth: '220px', padding: '10px' }}
+                  style={{ flex: '1 1 220px', minWidth: 0, padding: '10px' }}
                   placeholder="Search class name..."
                   value={classSearch}
                   onChange={(e) => setClassSearch(e.target.value)}
                 />
                 <select
                   className="form-control"
-                  style={{ width: '200px', padding: '10px' }}
+                  style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                   value={classStreamFilter}
                   onChange={(e) => setClassStreamFilter(e.target.value)}
                 >
@@ -2695,7 +2695,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </select>
                 <select
                   className="form-control"
-                  style={{ width: '200px', padding: '10px' }}
+                  style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                   value={classFormMasterFilter}
                   onChange={(e) => setClassFormMasterFilter(e.target.value)}
                 >
@@ -2933,10 +2933,10 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   </div>
 
                   {/* Search & Filter Controls */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+                  <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                     <select
                       className="form-control"
-                      style={{ width: '200px', padding: '10px' }}
+                      style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                       value={assignClassFilter}
                       onChange={(e) => setAssignClassFilter(e.target.value)}
                     >
@@ -2947,7 +2947,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     </select>
                     <select
                       className="form-control"
-                      style={{ width: '200px', padding: '10px' }}
+                      style={{ flex: '0 1 200px', minWidth: 0, width: '200px', padding: '10px' }}
                       value={assignTeacherStatusFilter}
                       onChange={(e) => setAssignTeacherStatusFilter(e.target.value)}
                     >
@@ -3175,7 +3175,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                     <input
                                       type="text"
                                       className="form-control no-print"
-                                      style={{ fontSize: '0.88rem', padding: '8px 10px', margin: 0 }}
+                                      style={{ fontSize: '0.88rem', padding: '8px 10px', margin: 0, minWidth: '180px' }}
                                       placeholder="e.g. Introduction to Algebra"
                                       value={w.topic}
                                       onChange={(e) => handleAdminSchemeFieldChange(w.week, 'topic', e.target.value)}
@@ -3187,7 +3187,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                     <input
                                       type="text"
                                       className="form-control no-print"
-                                      style={{ fontSize: '0.82rem', padding: '7px 10px', margin: 0 }}
+                                      style={{ fontSize: '0.82rem', padding: '7px 10px', margin: 0, minWidth: '180px' }}
                                       placeholder="e.g. Linear Equations & Variables"
                                       value={w.subtitle || ''}
                                       onChange={(e) => handleAdminSchemeFieldChange(w.week, 'subtitle', e.target.value)}
@@ -3201,7 +3201,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                 <textarea
                                   className="form-control no-print"
                                   rows={3}
-                                  style={{ fontSize: '0.85rem', padding: '8px 10px', margin: 0, resize: 'vertical', width: '100%' }}
+                                  style={{ fontSize: '0.85rem', padding: '8px 10px', margin: 0, resize: 'vertical', width: '100%', minWidth: '220px' }}
                                   placeholder="Enter detailed weekly lesson outline, objectives, activities, and teacher remarks..."
                                   value={w.objectives || ''}
                                   onChange={(e) => handleAdminSchemeFieldChange(w.week, 'objectives', e.target.value)}
@@ -4257,18 +4257,18 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
 
                 {/* Search & Filter Controls */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+                <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                   <input
                     type="text"
                     className="form-control"
-                    style={{ maxWidth: '300px', padding: '10px' }}
+                    style={{ flex: '1 1 220px', minWidth: 0, maxWidth: '300px', padding: '10px' }}
                     placeholder="Search serial, PIN or student..."
                     value={pinSearch}
                     onChange={(e) => { setPinSearch(e.target.value); setPinPage(1); }}
                   />
                   <select
                     className="form-control"
-                    style={{ maxWidth: '200px', padding: '10px' }}
+                    style={{ flex: '0 1 200px', minWidth: 0, maxWidth: '200px', padding: '10px' }}
                     value={pinStatusFilter}
                     onChange={(e) => { setPinStatusFilter(e.target.value); setPinPage(1); }}
                   >
@@ -4347,15 +4347,15 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '4px 0 0 0' }}>Select a class and subject to enter or edit grades.</p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 18px', borderRadius: 'var(--radius-md)', backdropFilter: 'blur(5px)' }}>
-                    <div className="form-group" style={{ margin: 0 }}>
+                  <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-end', flexWrap: 'wrap', flex: '1 1 320px', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 18px', borderRadius: 'var(--radius-md)', backdropFilter: 'blur(5px)' }}>
+                    <div className="form-group" style={{ margin: 0, flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ fontSize: '0.8rem', fontWeight: '600', color: 'rgba(255,255,255,0.9)' }}>Class</label>
                       <select className="form-control" value={adminGradesClass} onChange={(e) => setAdminGradesClass(e.target.value)}>
                         <option value="">Select Class...</option>
                         {classes.map((cls, idx) => <option key={idx} value={cls.id}>{cls.name}</option>)}
                       </select>
                     </div>
-                    <div className="form-group" style={{ margin: 0 }}>
+                    <div className="form-group" style={{ margin: 0, flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ fontSize: '0.8rem', fontWeight: '600', color: 'rgba(255,255,255,0.9)' }}>Subject</label>
                       <select className="form-control" value={adminGradesSubject} onChange={(e) => setAdminGradesSubject(e.target.value)}>
                         <option value="">Choose...</option>
@@ -4459,15 +4459,15 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '4px 0 0 0' }}>Select a class and subject to generate a printable scoresheet.</p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 18px', borderRadius: 'var(--radius-md)', backdropFilter: 'blur(5px)' }} className="no-print">
-                    <div className="form-group" style={{ margin: 0 }}>
+                  <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-end', flexWrap: 'wrap', flex: '1 1 320px', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 18px', borderRadius: 'var(--radius-md)', backdropFilter: 'blur(5px)' }} className="no-print">
+                    <div className="form-group" style={{ margin: 0, flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ fontSize: '0.8rem', fontWeight: '600', color: 'rgba(255,255,255,0.9)' }}>Class</label>
                       <select className="form-control" value={adminScoresheetClass} onChange={(e) => { setAdminScoresheetClass(e.target.value); setAdminScoresheetSubject(''); }}>
                         <option value="">Select Class...</option>
                         {classes.map((cls, idx) => <option key={idx} value={cls.id}>{cls.name}</option>)}
                       </select>
                     </div>
-                    <div className="form-group" style={{ margin: 0 }}>
+                    <div className="form-group" style={{ margin: 0, flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ fontSize: '0.8rem', fontWeight: '600', color: 'rgba(255,255,255,0.9)' }}>Subject (Optional)</label>
                       <select className="form-control" value={adminScoresheetSubject} onChange={(e) => setAdminScoresheetSubject(e.target.value)} disabled={!adminScoresheetClass}>
                         <option value="">Choose...</option>
@@ -4483,7 +4483,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       } else {
                         exportPDF(scoresheetRefAdmin, 'blank_scoresheet.pdf', 'portrait');
                       }
-                    }} disabled={!adminScoresheetClass} style={{ display: 'flex', alignItems: 'center', gap: '6px', height: '38px', marginTop: '18px' }}>
+                    }} disabled={!adminScoresheetClass} style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '38px', alignSelf: 'flex-end' }}>
                       <Download size={16} /> Download PDF
                     </button>
                   </div>
@@ -4714,7 +4714,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                             <input
                               type="text"
                               className="form-control"
-                              style={{ width: '220px', padding: '6px 12px', fontSize: '0.85rem' }}
+                              style={{ flex: '1 1 180px', minWidth: 0, width: 'min(100%, 220px)', padding: '6px 12px', fontSize: '0.85rem' }}
                               placeholder="Search student name..."
                               value={promoStudentSearch}
                               onChange={(e) => setPromoStudentSearch(e.target.value)}
@@ -5219,7 +5219,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel teacher-registration-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSkillModal(false)}>×</button>
-              <h3>Edit Behavioral Skill</h3>
+              <h3 style={{ paddingRight: '40px' }}>Edit Behavioral Skill</h3>
               <form onSubmit={handleEditSkillSubmit} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Skill Name</label>
@@ -5748,7 +5748,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassModal(false)}>✕</button>
-              <h3>Create Class</h3>
+              <h3 style={{ paddingRight: '40px' }}>Create Class</h3>
               <form onSubmit={handleClassCreate} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Class Name</label>
@@ -5778,7 +5778,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSubjectModal(false)}>✕</button>
-              <h3>Add Subject</h3>
+              <h3 style={{ paddingRight: '40px' }}>Add Subject</h3>
               <form onSubmit={handleSubjectCreate} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Subject Name</label>
@@ -5799,7 +5799,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassSubjectsModal(false)}>✕</button>
-              <h3>Manage Subjects for {selectedClassForSubjects.name}</h3>
+              <h3 style={{ paddingRight: '40px' }}>Manage Subjects for {selectedClassForSubjects.name}</h3>
               <form onSubmit={handleSyncClassSubjects} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Select Subjects</label>
@@ -5837,7 +5837,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowTierSubjectsModal(false)}>✕</button>
-              <h3>Manage Core Tier Subjects</h3>
+              <h3 style={{ paddingRight: '40px' }}>Manage Core Tier Subjects</h3>
               <form onSubmit={handleSyncTierSubjects} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Select Tier (Section)</label>
@@ -5888,7 +5888,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowGlobalClassSubjectsModal(false)}>×</button>
-              <h3>Manage Class Subjects</h3>
+              <h3 style={{ paddingRight: '40px' }}>Manage Class Subjects</h3>
               <form onSubmit={handleSyncGlobalClassSubjects} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Select Class</label>
@@ -5948,7 +5948,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowAssignModal(false)}>✕</button>
-              <h3>Assign Teacher to Class</h3>
+              <h3 style={{ paddingRight: '40px' }}>Assign Teacher to Class</h3>
               <form onSubmit={handleAssignTeacher} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Select Classes to Map (Check all that apply)</label>
@@ -6020,7 +6020,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay" onClick={() => setShowFeeModal(false)}>
             <div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Bill Students" style={{ backgroundColor: 'var(--bg-surface)' }} onClick={(e) => e.stopPropagation()}>
               <button type="button" className="modal-close" aria-label="Close bill students modal" onClick={() => setShowFeeModal(false)}>✕</button>
-              <h3>Bill Students</h3>
+              <h3 style={{ paddingRight: '40px' }}>Bill Students</h3>
 
               <form onSubmit={handleFeeInvoiceCreate} style={{ marginTop: '20px' }}>
                 <div className="form-group">
@@ -6210,7 +6210,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSessionModal(false)}>✕</button>
-              <h3>Create Academic Session</h3>
+              <h3 style={{ paddingRight: '40px' }}>Create Academic Session</h3>
               <form onSubmit={handleCreateSession} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Session Name</label>
@@ -6238,7 +6238,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditClassModal(false)}>&times;</button>
-              <h3>Edit Class Details</h3>
+              <h3 style={{ paddingRight: '40px' }}>Edit Class Details</h3>
               <form onSubmit={handleEditClassSubmit} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Class Name</label>
@@ -6278,7 +6278,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSubjectModal(false)}>✕</button>
-              <h3>Edit Subject Details</h3>
+              <h3 style={{ paddingRight: '40px' }}>Edit Subject Details</h3>
               <form onSubmit={handleEditSubjectSubmit} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Subject Name</label>
@@ -6308,7 +6308,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditCustomInvoiceModal(false)}>×</button>
-              <h3>Edit Custom Invoice Group</h3>
+              <h3 style={{ paddingRight: '40px' }}>Edit Custom Invoice Group</h3>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>This updates the invoice for all {editingCustomInvoice.assigned_students} students assigned to it.</p>
               <form onSubmit={handleEditCustomInvoiceGroupSubmit} style={{ marginTop: '20px' }}>
                 <div className="form-group">
@@ -6370,7 +6370,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           <div className="modal-overlay">
             <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => { setShowFeeStructureModal(false); setEditingFeeStructure(null); }}>✕</button>
-              <h3>{editingFeeStructure ? '✏️ Edit Fee Structure' : '➕ Add Fee Structure'}</h3>
+              <h3 style={{ paddingRight: '40px' }}>{editingFeeStructure ? '✏️ Edit Fee Structure' : '➕ Add Fee Structure'}</h3>
               <form onSubmit={handleCreateFeeStructure} style={{ marginTop: '20px' }}>
                 <div className="form-group">
                   <label>Fee Title / Description</label>

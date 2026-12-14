@@ -80,7 +80,7 @@ const AdminSowProgress = ({ activeSession }) => {
       </div>
 
       {/* Filter Bar */}
-      <div className="glass-panel" style={{ padding: '20px', backgroundColor: 'var(--bg-surface)', borderRadius: '0', borderTop: 'none' }}>
+      <div className="glass-panel sow-tracker-card" style={{ padding: '20px', backgroundColor: 'var(--bg-surface)', borderRadius: '0', borderTop: 'none' }}>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <div className="form-group" style={{ margin: 0, flex: '1 1 200px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Filter Teacher</label>
@@ -106,7 +106,7 @@ const AdminSowProgress = ({ activeSession }) => {
         </div>
       </div>
 
-      <div className="glass-panel" style={{ backgroundColor: '#fff', overflow: 'hidden', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', borderTop: 'none', padding: '10px' }}>
+      <div className="glass-panel sow-tracker-card" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', borderTop: 'none', padding: '10px' }}>
         {loading && (
           <div style={{ padding: '40px', display: 'flex', justifyContent: 'center' }}>
             <LoadingSpinner size="md" />

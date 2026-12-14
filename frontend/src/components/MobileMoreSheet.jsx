@@ -35,6 +35,7 @@ const menuByRole = {
     { id: 'attendance', subTab: 'report', label: 'Attendance Reports', icon: BarChart3 },
     { id: 'broadsheet', label: 'Class Results', icon: FileSpreadsheet },
     { id: 'behavioral', label: 'Evaluate Students', icon: Sparkles },
+    { id: 'remarks', label: 'Manage Remarks', icon: Sparkles },
     { id: 'schemes', label: 'Scheme of Work', icon: FileText },
   ] }],
   admin: [

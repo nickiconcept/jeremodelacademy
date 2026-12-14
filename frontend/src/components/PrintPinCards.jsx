@@ -91,7 +91,7 @@ export default function PrintPinCards({ pins, settings, onClose }) {
 
         {/* Printable Area */}
         <div id="pin-print-area">
-          <div className="pin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 80mm)', gap: '15px', justifyContent: 'center' }}>
+          <div className="pin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 80mm), 80mm))', gap: '15px', justifyContent: 'center' }}>
             {pins.map((pin) => (
               <div key={pin.id} className="pin-card pin-card-preview">
                 

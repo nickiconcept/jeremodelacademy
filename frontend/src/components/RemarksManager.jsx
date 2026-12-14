@@ -179,7 +179,7 @@ export default function RemarksManager({ classId, term, session, type, generatio
       {loading ? (
         <div style={{ padding: '40px', textAlign: 'center' }}>Loading students...</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: selectedStudent ? '1fr 1.5fr' : '1fr', gap: '24px' }}>
+        <div className={`remarks-manager-split${selectedStudent ? '' : ' remarks-manager-split--single'}`}>
           <div style={{ maxHeight: '600px', overflowY: 'auto' }}>
             <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem', color: 'var(--text-secondary)' }}>Select Student ({students.length})</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -214,14 +214,14 @@ export default function RemarksManager({ classId, term, session, type, generatio
           </div>
 
           {selectedStudent && (
-            <div style={{ padding: '24px', borderRadius: '12px', backgroundColor: '#f8fafc', border: '1px solid var(--border-color)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <div style={{ padding: '24px', borderRadius: '12px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '10px' }}>
                 <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-primary)' }}>{selectedStudent.full_name}</h3>
                 <button className="btn btn-outline" style={{ padding: '4px 8px' }} onClick={() => setSelectedStudent(null)}><X size={16} /></button>
               </div>
 
               <div className="form-group">
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>{type === 'teacher' ? 'Teacher Remark' : 'Principal Remark'}</span>
                   {generationMode === 'ai' && (
                     <button

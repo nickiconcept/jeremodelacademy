@@ -749,7 +749,7 @@ export default function StudentPrintCenter({ students = [], classes = [], settin
         </tbody>
       </table>
 
-      <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#475569' }}>
+      <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', fontSize: '11px', color: '#475569' }}>
         <span>Generated: {new Date().toLocaleDateString()}</span>
         <span>Chief Invigilator Signature: ___________________________</span>
       </div>
@@ -764,13 +764,7 @@ export default function StudentPrintCenter({ students = [], classes = [], settin
         </strong>
         {examHall && <div style={{ fontSize: '11px', color: '#475569' }}>Venue: {examHall}</div>}
       </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, 1fr)',
-          gap: '10px'
-        }}
-      >
+      <div className="seat-slips-grid">
         {examSeating.assignments.map((row) => (
           <div
             key={`slip-${row.id}-${row.seatNumber}`}
@@ -930,7 +924,7 @@ export default function StudentPrintCenter({ students = [], classes = [], settin
             className="no-print"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
               gap: '12px',
               padding: '16px',
               backgroundColor: 'var(--bg-muted, #f8fafc)',
@@ -1210,7 +1204,7 @@ export default function StudentPrintCenter({ students = [], classes = [], settin
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <select
                   className="form-control"
-                  style={{ width: '150px', padding: '5px 8px', fontSize: '0.82rem' }}
+                  style={{ width: 'min(100%, 150px)', padding: '5px 8px', fontSize: '0.82rem' }}
                   value={examStatusFilter}
                   onChange={(e) => setExamStatusFilter(e.target.value)}
                 >
@@ -1264,7 +1258,7 @@ export default function StudentPrintCenter({ students = [], classes = [], settin
             className="no-print"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
               gap: '12px',
               padding: '16px',
               backgroundColor: 'var(--bg-surface)',

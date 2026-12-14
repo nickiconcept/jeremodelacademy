@@ -101,7 +101,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
           <X size={20} />
         </button>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }} className="no-print">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }} className="profile-modal__hero no-print">
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <button className="btn btn-secondary" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', padding: '8px 16px', fontSize: '0.85rem', borderRadius: '20px' }}>
               <ArrowLeft size={16} />
@@ -109,7 +109,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
             </button>
             <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: '700', letterSpacing: '0.5px' }}>Student Profile</h3>
           </div>
-          <div style={{ display: 'flex', gap: '10px', paddingRight: '40px' }}>
+          <div className="profile-modal__hero-actions" style={{ display: 'flex', gap: '10px', paddingRight: '40px' }}>
             <button className="btn btn-secondary" onClick={() => setIsEditing(!isEditing)} style={{ display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', padding: '8px 16px', fontSize: '0.85rem', borderRadius: '20px' }}>
               <Edit2 size={16} />
               <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>
@@ -126,8 +126,8 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
         {/* SCREEN VIEW (MODERN PROFILE CARD) */}
         <div className="no-print">
           {!isEditing ? (
-            <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '0 0 200px', textAlign: 'center' }}>
+            <div className="profile-modal__split" style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
+              <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {displayPhoto ? (
                   <img src={displayPhoto} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
@@ -140,7 +140,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
                 <span className="badge" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }}>{student.class_name || 'Unassigned'}</span>
               </div>
               
-              <div style={{ flex: '1 1 400px' }}>
+              <div className="profile-modal__fields-col" style={{ flex: '1 1 400px', minWidth: 0 }}>
                 <h4 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', marginBottom: '15px' }}>Personal Information</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '25px' }}>
                   <div><strong>Date of Birth:</strong> {student.date_of_birth || 'N/A'}</div>
@@ -167,8 +167,8 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSave} style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '0 0 200px', textAlign: 'center' }}>
+            <form className="profile-modal__split" onSubmit={handleSave} style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
+              <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {formData.passport_photo ? (
                   <img src={formData.passport_photo} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
@@ -182,7 +182,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
                 </div>
               </div>
 
-              <div style={{ flex: '1 1 400px' }}>
+              <div className="profile-modal__fields-col" style={{ flex: '1 1 400px', minWidth: 0 }}>
                 <h4 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', marginBottom: '15px' }}>Edit Information</h4>
                 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>

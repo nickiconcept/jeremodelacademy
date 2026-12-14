@@ -101,10 +101,10 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
 
   return (
     <div className="card" style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
-      <div style={{ padding: '24px' }}>
+      <div className="admin-panel-body" style={{ padding: '24px' }}>
 
         {/* ── HERO HEADER ──────────────────────────────────────────────── */}
-        <div style={HERO_STYLE}>
+        <div className="portal-bleed-header" style={HERO_STYLE}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '12px', display: 'flex' }}>
               <Calendar size={28} />
@@ -130,10 +130,10 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
         </div>
 
         {/* ── MAIN LAYOUT ──────────────────────────────────────────────── */}
-        <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div className="admin-timetable-layout">
 
           {/* ── ADD FORM SIDEBAR ───────────────────────────────────────── */}
-          <div style={{ width: '290px', flexShrink: 0 }}>
+          <div className="admin-timetable-sidebar">
             <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
               <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '14px 18px', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
                 <Plus size={16} /> Add New Period
@@ -243,7 +243,7 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
           </div>
 
           {/* ── TIMETABLE VIEW ─────────────────────────────────────────── */}
-          <div style={{ flex: 1, minWidth: '280px' }}>
+          <div className="admin-timetable-schedule">
             {/* Filters */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '18px', padding: '14px 16px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
               <BarChart2 size={15} style={{ color: '#64748b', marginRight: '4px' }} />
@@ -260,7 +260,7 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
                 </button>
               ))}
               <select value={filterClass} onChange={e => setFilterClass(e.target.value)}
-                style={{ ...inp, width: 'auto', marginLeft: '8px', padding: '5px 10px' }}>
+                style={{ ...inp, width: 'auto', flex: '1 1 160px', maxWidth: '100%', padding: '5px 10px' }}>
                 <option value="">All Classes</option>
                 {classes?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -269,7 +269,7 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
             {/* Content */}
             {loading ? (
               <div style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
-                <div className="spinner-border text-primary" style={{ width: '2rem', height: '2rem' }} />
+                <span className="spinner" style={{ width: '2rem', height: '2rem', borderColor: 'var(--border-color)', borderTopColor: 'var(--primary)' }} />
                 <p style={{ marginTop: '12px' }}>Loading timetable…</p>
               </div>
             ) : filtered.length === 0 ? (
@@ -291,6 +291,7 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
                     </span>
                   </div>
                   {/* Entries */}
+                  <div className="table-container" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                     <thead>
                       <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
@@ -336,6 +337,7 @@ export default function AdminTimetableTab({ classes, subjects, teachers, classSu
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               ))
             )}

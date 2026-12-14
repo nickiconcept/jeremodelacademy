@@ -836,10 +836,10 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
       {showPinModal && selectedTermForRC && (
         <ModalPortal>
         <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
+          <div className="modal-content glass-panel admin-modal-card" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
             {/* Modal Hero */}
             <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '28px', textAlign: 'center', color: 'white', position: 'relative' }}>
-              <button className="modal-close" onClick={() => setShowPinModal(false)} style={{ color: 'white', position: 'absolute', top: '12px', right: '16px' }}>✕</button>
+              <button className="modal-close" onClick={() => setShowPinModal(false)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'absolute', top: '14px', right: '14px' }}>✕</button>
               <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <Key size={28} color="white" />
               </div>
@@ -856,7 +856,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                   <input
                     type="text"
                     placeholder="e.g. ABCD-1234-XYZ9"
-                    className="form-control"
+                    className="form-control pin-verify-input"
                     style={{ textTransform: 'uppercase', fontSize: '1.4rem', textAlign: 'center', letterSpacing: '0.15em', fontWeight: '700' }}
                     maxLength="14"
                     value={pinInput}
@@ -1101,7 +1101,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {historyLogs.map((log, idx) => (
                     <li key={log.id || idx} style={{ padding: '15px', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--bg-primary)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
                         <span style={{ fontWeight: '600', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                           Check #{historyLogs.length - idx}
                         </span>
