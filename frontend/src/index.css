@@ -1419,6 +1419,24 @@ body.dark .icon-3d {
 .payment-modal__method { margin-top: 2px; }
 .payment-modal__submit { width: 100%; min-height: 50px; padding: 12px; font-size: .92rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
+/* School Fees subtabs and Student Payment Ledger shared layout helpers. */
+.fees-subtab-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+.fees-subtab-banner-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fees-filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.fees-status-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fees-summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.fees-summary-card { padding: 18px 20px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-color); box-shadow: 0 4px 10px rgba(0,0,0,0.03); position: relative; overflow: hidden; }
+.fees-summary-card__label { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+.fees-summary-card__value { font-size: 1.5rem; font-weight: 800; margin-top: 6px; }
+.student-ledger-modal__header { display: flex; align-items: center; gap: 18px; background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%); padding: 24px 60px 24px 24px; margin: -20px -20px 20px -20px; border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.student-ledger-modal__avatar { width: 64px; height: 64px; flex: 0 0 auto; }
+.student-ledger-inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.student-ledger-inline-form .form-group { margin-bottom: 0; }
+@media (min-width: 769px) {
+  .student-ledger-modal .school-table th,
+  .student-ledger-modal .school-table td { white-space: normal !important; padding: 11px 12px; }
+}
+
 /* Student payment ledger: cards reflow before values can be clipped. */
 .student-ledger-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .student-ledger-summary__card { min-width: 0; padding: 15px; border: 1px solid var(--ledger-border); border-radius: 16px; background: var(--ledger-bg); display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); }
@@ -1866,25 +1884,38 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
   .student-ledger-table td:first-child::before { display: block; float: none; margin-bottom: 4px; }
   .student-ledger-table td[data-label=""] { display: flex; justify-content: flex-end; padding-top: 8px !important; }
 
-  .table-container.pins-table-container { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible !important; }
-  .pins-table, .pins-table tbody, .pins-table tr, .pins-table td { display: block; width: 100%; }
-  .pins-table thead, .pins-table colgroup { display: none; }
-  .pins-table tr { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
-  table.school-table.pins-table td { padding: 6px 0 !important; border: 0 !important; text-align: right !important; white-space: normal !important; overflow-wrap: anywhere; overflow: hidden; }
-  .pins-table td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--text-muted); font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
-  table.school-table.pins-table td:first-child { text-align: left !important; }
-  .pins-table td:first-child::before { display: block; float: none; margin: 0 0 4px 0; }
-  table.school-table.pins-table td[data-label=""] { display: flex; justify-content: flex-end; padding: 10px 0 2px !important; }
+  .table-container.pins-table-container,
+  .table-container.fees-responsive-container { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible !important; min-height: 0 !important; }
+  .pins-table, .pins-table tbody, .pins-table tr, .pins-table td,
+  .fees-responsive-table, .fees-responsive-table tbody, .fees-responsive-table tr, .fees-responsive-table td { display: block; width: 100%; }
+  .pins-table thead, .pins-table colgroup,
+  .fees-responsive-table thead, .fees-responsive-table colgroup { display: none; }
+  .pins-table tr,
+  .fees-responsive-table tr { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+  table.school-table.pins-table td,
+  table.school-table.fees-responsive-table td { padding: 6px 0 !important; border: 0 !important; text-align: right !important; white-space: normal !important; overflow-wrap: anywhere; overflow: hidden; }
+  .pins-table td::before,
+  .fees-responsive-table td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--text-muted); font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
+  table.school-table.pins-table td:first-child,
+  table.school-table.fees-responsive-table td:first-child { text-align: left !important; }
+  .pins-table td:first-child::before,
+  .fees-responsive-table td:first-child::before { display: block; float: none; margin: 0 0 4px 0; }
+  table.school-table.pins-table td[data-label=""],
+  table.school-table.fees-responsive-table td[data-label=""] { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 10px 0 2px !important; }
   .pins-table td[data-label=""] .btn { width: 100%; min-height: 40px; justify-content: center; }
-  table.school-table.pins-table td[data-label=""]:empty { display: none; }
-  table.school-table.pins-table tbody td[colspan] { text-align: center !important; padding: 20px 10px !important; }
-  .pins-table td[colspan]::before { display: none; }
+  .fees-responsive-table td[data-label=""] .btn { flex: 1 1 120px; min-height: 40px; justify-content: center; }
+  table.school-table.pins-table td[data-label=""]:empty,
+  table.school-table.fees-responsive-table td[data-label=""]:empty { display: none; }
+  table.school-table.pins-table tbody td[colspan],
+  table.school-table.fees-responsive-table tbody td[colspan] { text-align: center !important; padding: 20px 10px !important; }
+  .pins-table td[colspan]::before,
+  .fees-responsive-table td[colspan]::before { display: none; }
 
-  .receipt-modal { width: calc(100vw - 20px) !important; max-height: calc(100dvh - 20px) !important; border-radius: 16px !important; }
+  .modal-content.receipt-modal { width: calc(100vw - 20px) !important; max-height: calc(100dvh - 20px) !important; margin: auto !important; padding: 0 !important; border-radius: 16px !important; }
   .receipt-print-area { padding: 16px 14px !important; }
   .receipt-meta-row { align-items: flex-start; gap: 10px; font-size: .78rem; }
   .receipt-meta-row > :last-child { max-width: 62%; }
-  .receipt-modal__actions { position: sticky; bottom: 0; z-index: 2; gap: 8px; padding: 10px 14px !important; background: #fff; }
+  .receipt-modal__actions { position: sticky; bottom: 0; z-index: 2; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important; background: #fff; }
   .receipt-modal__actions .btn { min-width: 0; flex: 1; justify-content: center; padding: 8px 7px !important; font-size: .72rem !important; }
 
   /* Keep the three Subject actions in view instead of letting the flex row run off-screen. */
@@ -1976,7 +2007,8 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
   .portal-page-content .btn:not(.table-container .btn):not(.school-table .btn),
   .modal-content .btn:not(.table-container .btn):not(.school-table .btn) { min-height: 40px; padding: 7px 11px; font-size: .76rem; }
   .modal-overlay { position: fixed; inset: 0; z-index: 1100; align-items: flex-end; padding: 0; overflow: hidden; overscroll-behavior: contain; }
-  .modal-content { width: 100% !important; max-height: 92dvh; max-height: 92svh; margin: 0 !important; padding: 20px !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: 24px 24px 0 0 !important; }
+  .modal-content { width: 100% !important; max-height: 92dvh; max-height: 92svh; margin: 0 !important; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)) !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: 24px 24px 0 0 !important; }
+  .modal-close { width: 38px; height: 38px; top: 14px; right: 14px; font-size: 1.05rem; z-index: 5; }
   .table-container, .table-scroll-container, .table-container-unbound, .table-responsive, .grade-table-container, .broadsheet-scroll {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -2260,8 +2292,7 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
     padding: 20px !important;
   }
 
-  /* Keep all modal variants as predictable bottom sheets on phones. */
-  .modal-content { width: 100% !important; margin: 0 !important; padding: 20px !important; border-radius: 24px 24px 0 0 !important; }
+  /* Modal sizing consolidated in shared mobile ergonomics rule above. */
 
   .form-row, .grid-2, .grid-3 {
     grid-template-columns: 1fr !important;
@@ -2337,11 +2368,22 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
     margin-bottom: 15px;
   }
 
-  .payment-modal__heading { align-items: flex-start; }
+  .payment-modal__heading { align-items: flex-start; gap: 12px; padding: 2px 42px 16px 0; }
+  .payment-modal__icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
   .payment-modal__invoice-summary { padding: 14px; }
   .payment-modal__amounts { grid-template-columns: 1fr 1fr; }
   .payment-modal__amounts .payment-modal__balance { grid-column: 1 / -1; border-top: 1px solid var(--border-color); }
   .payment-modal__amounts .payment-modal__balance { border-left: 0; }
+  .modal-content .btn.payment-modal__full-btn { min-height: 34px !important; padding: 5px 10px !important; font-size: .74rem !important; border-radius: 8px; }
+  .modal-content .btn.payment-modal__submit { min-height: 48px !important; padding: 12px 16px !important; font-size: .9rem !important; white-space: normal; text-align: center; }
+
+  .student-ledger-modal__header { padding: 18px 58px 18px 16px; margin: -20px -16px 16px -16px; border-radius: 0; gap: 12px; }
+  .student-ledger-modal__header h3 { font-size: 1.08rem !important; line-height: 1.25; }
+  .student-ledger-modal__avatar { width: 48px !important; height: 48px !important; }
+  .student-ledger-inline-form { grid-template-columns: minmax(0, 1fr); }
+  .fees-filter-row .form-control { width: 100% !important; min-width: 0 !important; flex: 1 1 100% !important; }
+  .fees-status-pills { width: 100%; }
+  .fees-status-pills .btn { flex: 1 1 calc(50% - 4px); justify-content: center; text-align: center; white-space: normal; }
 
   .fee-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fee-summary-card { padding: 13px 11px; border-radius: 15px; }
@@ -2545,8 +2587,8 @@ body.dark .dashboard-header__brand { border-color: var(--border-color); backgrou
 
 /* Mobile table scroll fix: no blur layer or clipping around tables, page owns vertical scroll. */
 @media (max-width: 768px) {
-  .glass-panel:has(.table-container, .table-scroll-container, .table-container-unbound, .table-responsive,
-                   .grade-table-container, .broadsheet-scroll) {
+  .glass-panel:not(.modal-content):has(.table-container, .table-scroll-container, .table-container-unbound, .table-responsive,
+                                       .grade-table-container, .broadsheet-scroll) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     overflow: visible !important;

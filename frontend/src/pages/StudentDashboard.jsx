@@ -894,13 +894,13 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           ========================================== */}
       {activeReceipt && (
         <ModalPortal>
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel receipt-modal" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', overflow: 'hidden', padding: 0 }}>
+        <div className="modal-overlay" onClick={() => setActiveReceipt(null)}>
+          <div className="modal-content glass-panel receipt-modal" role="dialog" aria-modal="true" aria-label="Payment Receipt" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', padding: 0 }} onClick={(e) => e.stopPropagation()}>
             <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '700' }}>
                 <Receipt size={18} /> Payment Receipt
               </div>
-              <button className="modal-close" onClick={() => setActiveReceipt(null)} style={{ color: 'white', position: 'static', fontSize: '1.2rem' }}>✕</button>
+              <button type="button" className="modal-close" aria-label="Close receipt modal" onClick={() => setActiveReceipt(null)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'static', fontSize: '1.1rem' }}>✕</button>
             </div>
 
             <div className="print-area receipt-print-area" style={{ fontFamily: '"Inter", "Segoe UI", sans-serif', padding: '20px 10px', color: '#000' }} ref={receiptRef}>
@@ -966,7 +966,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px', gap: '10px', flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#2563eb', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.5px' }}>This Payment</div>
                   <div style={{ fontSize: '0.8rem', color: '#3b82f6', marginTop: '2px' }}>via {activeReceipt.payment_method || 'Cash'}</div>

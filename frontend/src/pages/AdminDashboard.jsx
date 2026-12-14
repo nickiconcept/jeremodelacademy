@@ -3367,8 +3367,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     </select>
                   </div>
 
-                  <div className="table-container" style={{ margin: 0 }}>
-                    <table className="school-table" style={{ margin: 0, fontSize: '0.85rem' }}>
+                  <div className="table-container fees-responsive-container" style={{ margin: 0 }}>
+                    <table className="school-table fees-responsive-table" style={{ margin: 0, fontSize: '0.85rem' }}>
                       <thead>
                         <tr>
                           <th>Student Details</th>
@@ -3396,19 +3396,19 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                             return (
                               <tr key={idx} style={{ cursor: 'pointer' }} onClick={() => handleOpenStudentPaymentHistory(st.student_id, st)}>
-                                <td style={{ fontWeight: '600' }}>
+                                <td data-label="Student" style={{ fontWeight: '600' }}>
                                   <div style={{ color: 'var(--primary)', fontWeight: '700' }}>{st.full_name}</div>
                                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                                     ID: <code style={{ fontSize: '0.72rem' }}>{st.admission_number}</code>
                                   </div>
                                 </td>
-                                <td>{st.class_name}</td>
-                                <td style={{ textAlign: 'right', fontWeight: 'bold' }}>₦{st.total_billed.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right', color: 'var(--success)', fontWeight: 'bold' }}>₦{st.total_paid.toLocaleString()}</td>
-                                <td style={{ textAlign: 'right', color: balance > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 'bold' }}>
+                                <td data-label="Class">{st.class_name}</td>
+                                <td data-label="Total Fees" style={{ textAlign: 'right', fontWeight: 'bold' }}>₦{st.total_billed.toLocaleString()}</td>
+                                <td data-label="Paid" style={{ textAlign: 'right', color: 'var(--success)', fontWeight: 'bold' }}>₦{st.total_paid.toLocaleString()}</td>
+                                <td data-label="Debt" style={{ textAlign: 'right', color: balance > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 'bold' }}>
                                   ₦{balance.toLocaleString()}
                                 </td>
-                                <td style={{ textAlign: 'center' }}>
+                                <td data-label="Status" style={{ textAlign: 'center' }}>
                                   <span className={`badge ${status === 'paid' ? 'badge-success' : status === 'partial' ? 'badge-warning' : status === 'unpaid' ? 'badge-danger' : 'badge-secondary'}`}>
                                     {status === 'paid' ? 'Fully Paid' : status === 'partial' ? 'Partial' : status === 'unpaid' ? 'Unpaid' : 'No Invoices'}
                                   </span>
@@ -3419,30 +3419,30 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         )}
                       </tbody>
                     </table>
-                    <Pagination
-                      currentPage={billingPage}
-                      totalItems={uniqueStudentList.length}
-                      pageSize={billingPageSize}
-                      onPageChange={setBillingPage}
-                      onPageSizeChange={setBillingPageSize}
-                    />
                   </div>
+                  <Pagination
+                    currentPage={billingPage}
+                    totalItems={uniqueStudentList.length}
+                    pageSize={billingPageSize}
+                    onPageChange={setBillingPage}
+                    onPageSizeChange={setBillingPageSize}
+                  />
                 </>
               );
             })()}
 
             {activeFeesSubTab === 'custom' && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <div className="fees-subtab-header">
                   <div>
                     <h3>Other Fees (Custom Invoices)</h3>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Manage ad-hoc invoices assigned to classes or cohorts.</p>
                   </div>
-                  <button className="btn btn-primary" onClick={() => { setNewFeeStructureForm({ title: '', category: 'Uniform/Books', amount: '', tier: 'jss' }); setShowFeeModal(true); }}>+ Add Other Fees</button>
+                  <button className="btn btn-primary" onClick={() => { setFeeForm({ title: '', category: 'Other Fees', amount: '', class_id: '', tier: '' }); setShowFeeModal(true); }}>+ Add Other Fees</button>
                 </div>
 
                 {/* Search & Filter Controls */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
+                <div className="invoice-ledger-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
                   <input
                     type="text"
                     className="form-control"
@@ -3474,59 +3474,61 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   const paginatedInvoices = filteredInvoices.slice((customInvoicePage - 1) * customInvoicePageSize, customInvoicePage * customInvoicePageSize);
 
                   return (
-                    <div className="table-container">
-                      <table className="school-table">
-                        <thead>
-                          <tr>
-                            <th>Title</th>
-                            <th>Category</th>
-                            <th>Billed Amount</th>
-                            <th>Target Cohort</th>
-                            <th>Total Assigned</th>
-                            <th>Fully Paid</th>
-                            <th style={{ textAlign: 'right' }}>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {paginatedInvoices.length === 0 ? (
-                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>No custom invoices found.</td></tr>
-                          ) : (
-                            paginatedInvoices.map((inv, idx) => (
-                              <tr key={idx}>
-                                <td style={{ fontWeight: '600' }}>
-                                  <div>{inv.title.split(' - ')[0]}</div>
-                                  {inv.title.split(' - ').length > 1 && (
-                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal', marginTop: '2px' }}>
-                                      {inv.title.split(' - ').slice(1).join(' - ')}
-                                    </div>
-                                  )}
-                                </td>
-                                <td><span className="badge badge-outline">{inv.category}</span></td>
-                                <td style={{ color: '#10b981', fontWeight: '700' }}>₦{Number(inv.amount_due).toLocaleString()}</td>
-                                <td>{inv.class_name ? `Class: ${inv.class_name}` : `Tier: ${inv.tier ? inv.tier.toUpperCase() : 'N/A'}`}</td>
-                                <td>{inv.assigned_students} Students</td>
-                                <td>{inv.fully_paid} Paid</td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <button className="btn btn-outline" style={{ padding: '4px 8px', marginRight: '5px' }} onClick={() => {
-                                    setEditingCustomInvoice({
-                                      old_title: inv.title,
-                                      old_category: inv.category,
-                                      old_amount_due: inv.amount_due,
-                                      class_id: inv.class_id,
-                                      tier: inv.tier,
-                                      title: inv.title,
-                                      category: inv.category,
-                                      amount: inv.amount_due
-                                    });
-                                    setShowEditCustomInvoiceModal(true);
-                                  }}>Edit</button>
-                                  <button className="btn btn-danger" style={{ padding: '4px 8px' }} onClick={() => handleDeleteCustomInvoiceGroup(inv)}>Delete</button>
-                                </td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
+                    <>
+                      <div className="table-container fees-responsive-container">
+                        <table className="school-table fees-responsive-table">
+                          <thead>
+                            <tr>
+                              <th>Title</th>
+                              <th>Category</th>
+                              <th>Billed Amount</th>
+                              <th>Target Cohort</th>
+                              <th>Total Assigned</th>
+                              <th>Fully Paid</th>
+                              <th style={{ textAlign: 'right' }}>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedInvoices.length === 0 ? (
+                              <tr><td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>No custom invoices found.</td></tr>
+                            ) : (
+                              paginatedInvoices.map((inv, idx) => (
+                                <tr key={idx}>
+                                  <td data-label="Title" style={{ fontWeight: '600' }}>
+                                    <div>{inv.title.split(' - ')[0]}</div>
+                                    {inv.title.split(' - ').length > 1 && (
+                                      <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal', marginTop: '2px' }}>
+                                        {inv.title.split(' - ').slice(1).join(' - ')}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td data-label="Category"><span className="badge badge-outline">{inv.category}</span></td>
+                                  <td data-label="Billed Amount" style={{ color: '#10b981', fontWeight: '700' }}>₦{Number(inv.amount_due).toLocaleString()}</td>
+                                  <td data-label="Target Cohort">{inv.class_name ? `Class: ${inv.class_name}` : `Tier: ${inv.tier ? inv.tier.toUpperCase() : 'N/A'}`}</td>
+                                  <td data-label="Total Assigned">{inv.assigned_students} Students</td>
+                                  <td data-label="Fully Paid">{inv.fully_paid} Paid</td>
+                                  <td data-label="" style={{ textAlign: 'right' }}>
+                                    <button className="btn btn-outline" style={{ padding: '4px 8px', marginRight: '5px' }} onClick={() => {
+                                      setEditingCustomInvoice({
+                                        old_title: inv.title,
+                                        old_category: inv.category,
+                                        old_amount_due: inv.amount_due,
+                                        class_id: inv.class_id,
+                                        tier: inv.tier,
+                                        title: inv.title,
+                                        category: inv.category,
+                                        amount: inv.amount_due
+                                      });
+                                      setShowEditCustomInvoiceModal(true);
+                                    }}>Edit</button>
+                                    <button className="btn btn-danger" style={{ padding: '4px 8px' }} onClick={() => handleDeleteCustomInvoiceGroup(inv)}>Delete</button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                       <Pagination
                         currentPage={customInvoicePage}
                         totalItems={filteredInvoices.length}
@@ -3534,7 +3536,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         onPageChange={setCustomInvoicePage}
                         onPageSizeChange={setCustomInvoicePageSize}
                       />
-                    </div>
+                    </>
                   );
                 })()}
               </>
@@ -3553,11 +3555,11 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '4px 0 0 0' }}>Define default termly school fees billed per education levels.</p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px' }}>
+                  <div className="fees-subtab-banner-actions">
                     <button
                       className="btn btn-secondary"
                       onClick={handleGenerateTermlyFee}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', padding: '8px 16px', fontSize: '0.85rem', borderRadius: '20px' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', padding: '8px 16px', fontSize: '0.85rem', borderRadius: '20px', whiteSpace: 'normal', textAlign: 'center' }}
                     >
                       Generate {settings?.active_term && settings?.active_session ? `${settings.active_term} ${settings.active_session}` : 'Active Term and Session'} School Fees
                     </button>
@@ -3578,50 +3580,52 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 {(() => {
                   const paginatedFeeStructures = feeStructures.slice((feeStructPage - 1) * feeStructPageSize, feeStructPage * feeStructPageSize);
                   return (
-                    <div className="table-container" style={{ margin: 0 }}>
-                      <table className="school-table" style={{ margin: 0, fontSize: '0.85rem' }}>
-                        <thead>
-                          <tr>
-                            <th>Fee Title</th>
-                            <th>Total Fees</th>
-                            <th>Class Tier</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {feeStructures.length === 0 ? (
+                    <>
+                      <div className="table-container fees-responsive-container" style={{ margin: 0 }}>
+                        <table className="school-table fees-responsive-table" style={{ margin: 0, fontSize: '0.85rem' }}>
+                          <thead>
                             <tr>
-                              <td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '30px' }}>No structures configured yet.</td>
+                              <th>Fee Title</th>
+                              <th>Total Fees</th>
+                              <th>Class Tier</th>
+                              <th style={{ textAlign: 'right' }}>Actions</th>
                             </tr>
-                          ) : (
-                            paginatedFeeStructures.map((struct, idx) => (
-                              <tr key={idx}>
-                                <td style={{ fontWeight: '600' }}>{struct.title}</td>
-                                <td style={{ fontWeight: 'bold', color: 'var(--primary)' }}>₦{struct.amount.toLocaleString()}</td>
-                                <td style={{ textTransform: 'uppercase', fontSize: '0.78rem', fontWeight: 'bold' }}>{struct.tier}</td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <button
-                                    className="btn btn-secondary btn-sm"
-                                    style={{ padding: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', display: 'inline-flex', marginRight: '6px' }}
-                                    title="Edit"
-                                    onClick={() => handleEditFeeStructureClick(struct)}
-                                  >
-                                    <Pencil size={16} />
-                                  </button>
-                                  <button
-                                    className="btn btn-danger btn-sm"
-                                    style={{ padding: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', display: 'inline-flex' }}
-                                    title="Delete"
-                                    onClick={() => handleDeleteFeeStructure(struct.id)}
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </td>
+                          </thead>
+                          <tbody>
+                            {feeStructures.length === 0 ? (
+                              <tr>
+                                <td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '30px' }}>No structures configured yet.</td>
                               </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
+                            ) : (
+                              paginatedFeeStructures.map((struct, idx) => (
+                                <tr key={idx}>
+                                  <td data-label="Fee Title" style={{ fontWeight: '600' }}>{struct.title}</td>
+                                  <td data-label="Total Fees" style={{ fontWeight: 'bold', color: 'var(--primary)' }}>₦{struct.amount.toLocaleString()}</td>
+                                  <td data-label="Class Tier" style={{ textTransform: 'uppercase', fontSize: '0.78rem', fontWeight: 'bold' }}>{struct.tier}</td>
+                                  <td data-label="" style={{ textAlign: 'right' }}>
+                                    <button
+                                      className="btn btn-secondary btn-sm"
+                                      style={{ padding: '6px', alignItems: 'center', justifyContent: 'center', display: 'inline-flex', marginRight: '6px' }}
+                                      title="Edit"
+                                      onClick={() => handleEditFeeStructureClick(struct)}
+                                    >
+                                      <Pencil size={16} />
+                                    </button>
+                                    <button
+                                      className="btn btn-danger btn-sm"
+                                      style={{ padding: '6px', alignItems: 'center', justifyContent: 'center', display: 'inline-flex' }}
+                                      title="Delete"
+                                      onClick={() => handleDeleteFeeStructure(struct.id)}
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                       <Pagination
                         currentPage={feeStructPage}
                         totalItems={feeStructures.length}
@@ -3629,7 +3633,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         onPageChange={setFeeStructPage}
                         onPageSizeChange={setFeeStructPageSize}
                       />
-                    </div>
+                    </>
                   );
                 })()}
               </>
@@ -3713,7 +3717,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   </div>
 
                   {/* Status Filter Buttons & Controls */}
-                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }} className="no-print">
+                  <div className="fees-filter-row no-print">
                     <input
                       ref={(el) => { if (!paymentReportRef.current && el) paymentReportRef.current = el.closest('[data-payment-report]'); }}
                       type="text"
@@ -3736,7 +3740,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       ))}
                     </select>
 
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div className="fees-status-pills">
                       <button
                         type="button"
                         className={`btn ${paymentReportStatusFilter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
@@ -3791,8 +3795,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   </div>
 
                   {/* Streamlined Payment Records Table */}
-                  <div className="table-container" style={{ margin: 0 }}>
-                    <table className="school-table" style={{ margin: 0, fontSize: '0.82rem' }}>
+                  <div className="table-container fees-responsive-container" style={{ margin: 0 }}>
+                    <table className="school-table fees-responsive-table" style={{ margin: 0, fontSize: '0.82rem' }}>
                       <thead>
                         <tr>
                           <th>Student Details</th>
@@ -3815,7 +3819,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                             const remaining = Math.max(0, inv.amount_due - inv.amount_paid);
                             return (
                               <tr key={idx}>
-                                <td style={{ fontWeight: '600' }}>
+                                <td data-label="Student" style={{ fontWeight: '600' }}>
                                   <button
                                     type="button"
                                     onClick={() => handleOpenStudentPaymentHistory(inv.student_id, inv)}
@@ -3838,13 +3842,13 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                     ID: <code style={{ fontSize: '0.7rem' }}>{inv.admission_number}</code>
                                   </div>
                                 </td>
-                                <td>{inv.class_name || 'Unassigned'}</td>
-                                <td style={{ textAlign: 'right', fontWeight: 'bold' }}>₦{(parseFloat(inv.amount_due) || 0).toLocaleString()}</td>
-                                <td style={{ textAlign: 'right', color: 'var(--success)', fontWeight: 'bold' }}>₦{(parseFloat(inv.amount_paid) || 0).toLocaleString()}</td>
-                                <td style={{ textAlign: 'right', color: remaining > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 'bold' }}>
+                                <td data-label="Class">{inv.class_name || 'Unassigned'}</td>
+                                <td data-label="Total Fees" style={{ textAlign: 'right', fontWeight: 'bold' }}>₦{(parseFloat(inv.amount_due) || 0).toLocaleString()}</td>
+                                <td data-label="Paid" style={{ textAlign: 'right', color: 'var(--success)', fontWeight: 'bold' }}>₦{(parseFloat(inv.amount_paid) || 0).toLocaleString()}</td>
+                                <td data-label="Debt" style={{ textAlign: 'right', color: remaining > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 'bold' }}>
                                   ₦{remaining.toLocaleString()}
                                 </td>
-                                <td style={{ textAlign: 'center' }}>
+                                <td data-label="Status" style={{ textAlign: 'center' }}>
                                   {remaining <= 0 ? (
                                     <span className="badge badge-success">Fully Paid</span>
                                   ) : (parseFloat(inv.amount_paid) || 0) > 0 ? (
@@ -3859,14 +3863,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         )}
                       </tbody>
                     </table>
-                    <Pagination
-                      currentPage={paymentPage}
-                      totalItems={filteredList.length}
-                      pageSize={paymentPageSize}
-                      onPageChange={setPaymentPage}
-                      onPageSizeChange={setPaymentPageSize}
-                    />
                   </div>
+                  <Pagination
+                    currentPage={paymentPage}
+                    totalItems={filteredList.length}
+                    pageSize={paymentPageSize}
+                    onPageChange={setPaymentPage}
+                    onPageSizeChange={setPaymentPageSize}
+                  />
                 </div>
               );
             })()}
@@ -3939,35 +3943,35 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   </div>
 
                   {/* 4 Executive Financial Metric Cards */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '18px' }}>
-                    <div style={{ padding: '18px 20px', borderRadius: 'var(--radius-md)', background: 'linear-gradient(to right bottom, #ffffff, #f8fafc)', border: '1px solid #e2e8f0', borderLeft: '5px solid #3b82f6', boxShadow: '0 4px 10px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
+                  <div className="fees-summary-cards">
+                    <div className="fees-summary-card" style={{ borderLeft: '5px solid #3b82f6' }}>
                       <div style={{ position: 'absolute', right: '-15px', top: '-15px', color: '#3b82f6', opacity: 0.08, transform: 'rotate(-15deg)' }}><Receipt size={90} /></div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Fees Billed</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1e3a8a', marginTop: '6px' }}>
+                      <div className="fees-summary-card__label">Total Fees Billed</div>
+                      <div className="fees-summary-card__value" style={{ color: 'var(--primary)' }}>
                         ₦{totalBilled.toLocaleString()}
                       </div>
                     </div>
 
-                    <div style={{ padding: '18px 20px', borderRadius: 'var(--radius-md)', background: 'linear-gradient(to right bottom, #ffffff, #f8fafc)', border: '1px solid #e2e8f0', borderLeft: '5px solid #10b981', boxShadow: '0 4px 10px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
+                    <div className="fees-summary-card" style={{ borderLeft: '5px solid #10b981' }}>
                       <div style={{ position: 'absolute', right: '-15px', top: '-15px', color: '#10b981', opacity: 0.08, transform: 'rotate(-15deg)' }}><CheckCircle size={90} /></div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Revenue Paid</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#065f46', marginTop: '6px' }}>
+                      <div className="fees-summary-card__label">Total Revenue Paid</div>
+                      <div className="fees-summary-card__value" style={{ color: 'var(--success)' }}>
                         ₦{totalPaid.toLocaleString()}
                       </div>
                     </div>
 
-                    <div style={{ padding: '18px 20px', borderRadius: 'var(--radius-md)', background: 'linear-gradient(to right bottom, #ffffff, #f8fafc)', border: '1px solid #e2e8f0', borderLeft: '5px solid #ef4444', boxShadow: '0 4px 10px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
+                    <div className="fees-summary-card" style={{ borderLeft: '5px solid #ef4444' }}>
                       <div style={{ position: 'absolute', right: '-15px', top: '-15px', color: '#ef4444', opacity: 0.08, transform: 'rotate(-15deg)' }}><AlertCircle size={90} /></div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Outstanding Debt</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#991b1b', marginTop: '6px' }}>
+                      <div className="fees-summary-card__label">Total Outstanding Debt</div>
+                      <div className="fees-summary-card__value" style={{ color: 'var(--danger)' }}>
                         ₦{totalDebt.toLocaleString()}
                       </div>
                     </div>
 
-                    <div style={{ padding: '18px 20px', borderRadius: 'var(--radius-md)', background: 'linear-gradient(to right bottom, #ffffff, #f8fafc)', border: '1px solid #e2e8f0', borderLeft: '5px solid #8b5cf6', boxShadow: '0 4px 10px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden' }}>
+                    <div className="fees-summary-card" style={{ borderLeft: '5px solid #8b5cf6' }}>
                       <div style={{ position: 'absolute', right: '-15px', top: '-15px', color: '#8b5cf6', opacity: 0.08, transform: 'rotate(-15deg)' }}><TrendingUp size={90} /></div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Collection Rate</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#5b21b6', marginTop: '6px' }}>
+                      <div className="fees-summary-card__label">Collection Rate</div>
+                      <div className="fees-summary-card__value" style={{ color: '#8b5cf6' }}>
                         {collectionRate}%
                       </div>
                     </div>
@@ -3976,8 +3980,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   {/* Class Stream Financial Summary Table */}
                   <div style={{ marginTop: '10px' }}>
                     <h4 style={{ fontSize: '1.05rem', margin: '0 0 12px 0', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}><BarChart2 size={20} color="var(--primary)" /> Class Stream Financial Breakdown</h4>
-                    <div className="table-container" style={{ margin: 0, borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                    <div className="table-container fees-responsive-container" style={{ margin: 0, borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
+                      <table className="school-table fees-responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                         <thead style={{ backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-color)' }}>
                           <tr>
                             <th style={{ padding: '14px 18px', textAlign: 'left', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Class</th>
@@ -4003,12 +4007,12 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                               return (
                                 <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                                  <td style={{ padding: '14px 18px', fontWeight: '700', color: 'var(--text-primary)' }}>{cName}</td>
-                                  <td style={{ padding: '14px 18px', textAlign: 'center', fontWeight: '600', color: 'var(--text-secondary)' }}>{count}</td>
-                                  <td style={{ padding: '14px 18px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{billed.toLocaleString()}</td>
-                                  <td style={{ padding: '14px 18px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{paid.toLocaleString()}</td>
-                                  <td style={{ padding: '14px 18px', textAlign: 'right', color: debt > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: '700' }}>₦{debt.toLocaleString()}</td>
-                                  <td style={{ padding: '14px 18px', textAlign: 'center' }}>
+                                  <td data-label="Class" style={{ padding: '14px 18px', fontWeight: '700', color: 'var(--text-primary)' }}>{cName}</td>
+                                  <td data-label="Students" style={{ padding: '14px 18px', textAlign: 'center', fontWeight: '600', color: 'var(--text-secondary)' }}>{count}</td>
+                                  <td data-label="Total Fees" style={{ padding: '14px 18px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{billed.toLocaleString()}</td>
+                                  <td data-label="Paid" style={{ padding: '14px 18px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{paid.toLocaleString()}</td>
+                                  <td data-label="Debt" style={{ padding: '14px 18px', textAlign: 'right', color: debt > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: '700' }}>₦{debt.toLocaleString()}</td>
+                                  <td data-label="Collection Rate" style={{ padding: '14px 18px', textAlign: 'center' }}>
                                     <span className={`badge ${parseFloat(rate) >= 100 ? 'badge-success' : parseFloat(rate) > 0 ? 'badge-warning' : 'badge-danger'}`} style={{ fontSize: '0.7rem', padding: '5px 12px', borderRadius: '12px', letterSpacing: '0.5px' }}>
                                       {rate}%
                                     </span>
@@ -6013,9 +6017,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           ======================================================= */}
         {showFeeModal && (
           <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
-              <button className="modal-close" onClick={() => setShowFeeModal(false)}>✕</button>
+          <div className="modal-overlay" onClick={() => setShowFeeModal(false)}>
+            <div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Bill Students" style={{ backgroundColor: 'var(--bg-surface)' }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="modal-close" aria-label="Close bill students modal" onClick={() => setShowFeeModal(false)}>✕</button>
               <h3>Bill Students</h3>
 
               <form onSubmit={handleFeeInvoiceCreate} style={{ marginTop: '20px' }}>
@@ -6039,12 +6043,14 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   <input type="number" className="form-control" placeholder="Amount in Naira" required value={feeForm.amount} onChange={(e) => setFeeForm({ ...feeForm, amount: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label>Term<select required className="form-control" value={feeForm.term || ''} onChange={e => setFeeForm({ ...feeForm, term: e.target.value })}>
+                  <label htmlFor="fee-bill-term">Term</label>
+                  <select id="fee-bill-term" required className="form-control" value={feeForm.term || ''} onChange={e => setFeeForm({ ...feeForm, term: e.target.value })}>
                     <option value="">Select term</option>{['1st Term', '2nd Term', '3rd Term'].map(t => <option key={t}>{t}</option>)}
-                  </select></label>
+                  </select>
                 </div>
                 <div className="form-group">
-                  <label>Academic session<input required className="form-control" placeholder="2026/2027" pattern="[0-9]{4}/[0-9]{4}" value={feeForm.academic_year || ''} onChange={e => setFeeForm({ ...feeForm, academic_year: e.target.value })} /></label>
+                  <label htmlFor="fee-bill-session">Academic session</label>
+                  <input id="fee-bill-session" required className="form-control" placeholder="2026/2027" pattern="[0-9]{4}/[0-9]{4}" value={feeForm.academic_year || ''} onChange={e => setFeeForm({ ...feeForm, academic_year: e.target.value })} />
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', padding: '15px', borderRadius: 'var(--radius-sm)', marginBottom: '20px' }}>
@@ -6085,12 +6091,12 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           ======================================================= */}
         {showPayModal && (
           <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel payment-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
-              <button className="modal-close" onClick={() => setShowPayModal(false)}>✕</button>
+          <div className="modal-overlay" onClick={() => setShowPayModal(false)}>
+            <div className="modal-content glass-panel payment-modal" role="dialog" aria-modal="true" aria-label="Record Fee Payment" style={{ backgroundColor: 'var(--bg-surface)' }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="modal-close" aria-label="Close payment modal" onClick={() => setShowPayModal(false)}>✕</button>
               <div className="payment-modal__heading">
                 <div className="payment-modal__icon">
-                  <CreditCard size={28} />
+                  <CreditCard size={24} />
                 </div>
                 <div>
                   <p className="payment-modal__eyebrow">Offline payment</p>
@@ -6116,7 +6122,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                           <span>Fee item</span>
                           <strong>{inv.title || 'N/A'}</strong>
                         </div>
-                        <p className="payment-modal__term">{inv.term || settings?.active_term || '3rd Term'} · {inv.session || settings?.active_session || '2026/2027'}</p>
+                        <p className="payment-modal__term">{inv.term || settings?.active_term || '3rd Term'} · {inv.academic_year || inv.session || settings?.active_session || '2026/2027'}</p>
                         <div className="payment-modal__amounts">
                           <div><span>Total billed</span><strong>₦{totalDue.toLocaleString()}</strong></div>
                           <div><span>Previously paid</span><strong>₦{totalPaid.toLocaleString()}</strong></div>
@@ -6129,8 +6135,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                           <label>Amount to Pay (₦)</label>
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
-                            style={{ fontSize: '0.75rem', padding: '5px 9px', borderRadius: '8px' }}
+                            className="btn btn-secondary btn-sm payment-modal__full-btn"
                             onClick={() => setPayForm({ ...payForm, amount_paid: rem })}
                           >
                             Pay Full Balance
@@ -6416,22 +6421,22 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           ======================================================= */}
         {selectedStudentForHistory && (
           <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel student-ledger-modal" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)', padding: '20px' }}>
-              <button className="modal-close no-print" style={{ top: '15px', right: '15px', backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', backdropFilter: 'blur(5px)' }} onClick={() => setSelectedStudentForHistory(null)}>✕</button>
+          <div className="modal-overlay" onClick={() => setSelectedStudentForHistory(null)}>
+            <div className="modal-content glass-panel student-ledger-modal" role="dialog" aria-modal="true" aria-label="Student Payment Ledger" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="modal-close no-print" aria-label="Close payment ledger" style={{ top: '15px', right: '15px', backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', backdropFilter: 'blur(5px)' }} onClick={() => setSelectedStudentForHistory(null)}>✕</button>
 
               {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '25px', margin: '-20px -20px 20px -20px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+              <div className="student-ledger-modal__header">
                 {selectedStudentForHistory.passport_photo ? (
-                  <img src={selectedStudentForHistory.passport_photo} alt="Student Avatar" style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.8)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }} />
+                  <img src={selectedStudentForHistory.passport_photo} alt="Student Avatar" className="student-ledger-modal__avatar" style={{ borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.8)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }} />
                 ) : (
-                  <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }}>
+                  <div className="student-ledger-modal__avatar" style={{ borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }}>
                     💳
                   </div>
                 )}
-                <div style={{ flex: 1 }}>
-                  <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', letterSpacing: '0.5px' }}>Student Payment Ledger — {selectedStudentForHistory.full_name}</h3>
-                  <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '8px 0 0 0', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', letterSpacing: '0.5px', overflowWrap: 'anywhere' }}>Student Payment Ledger — {selectedStudentForHistory.full_name}</h3>
+                  <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '8px 0 0 0', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span><CalendarCheck size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /> {settings?.active_term || '3rd Term'} ({settings?.active_session || '2026/2027'})</span>
                     <span><Lock size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /> {selectedStudentForHistory.admission_number}</span>
                     <span><Users size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /> {selectedStudentForHistory.class_name || 'Unassigned'}</span>
@@ -6472,7 +6477,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                         {/* Section 1: Invoices Breakdown */}
                         <div style={{ marginTop: '10px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
                             <h4 style={{ fontSize: '1.05rem', margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <Receipt size={20} color="var(--primary)" /> Fee Invoices Billed
                             </h4>
@@ -6487,12 +6492,12 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                           {showIndividualFeeModal && (
                             <div style={{ background: 'var(--bg-secondary)', padding: '15px', borderRadius: 'var(--radius-md)', marginBottom: '15px', border: '1px solid var(--border-color)' }}>
-                              <form onSubmit={handleIndividualFeeSubmit} style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                                <div style={{ flex: '1', minWidth: '150px' }}>
+                              <form onSubmit={handleIndividualFeeSubmit} className="student-ledger-inline-form">
+                                <div className="form-group">
                                   <label style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Fee Title / Description</label>
                                   <input type="text" className="form-control" placeholder="e.g. Caution Fee" required value={individualFeeForm.title} onChange={e => setIndividualFeeForm({ ...individualFeeForm, title: e.target.value })} />
                                 </div>
-                                <div style={{ width: '150px' }}>
+                                <div className="form-group">
                                   <label style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Category</label>
                                   <select className="form-control" value={individualFeeForm.category} onChange={e => setIndividualFeeForm({ ...individualFeeForm, category: e.target.value })}>
                                     <option value="School Fees">School Fees</option>
@@ -6501,25 +6506,27 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                     <option value="Other Fees">Other Fees</option>
                                   </select>
                                 </div>
-                                <div style={{ width: '120px' }}>
-                                  <label style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Amount (,)</label>
+                                <div className="form-group">
+                                  <label style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Amount (₦)</label>
                                   <input type="number" className="form-control" placeholder="10000" required value={individualFeeForm.amount} onChange={e => setIndividualFeeForm({ ...individualFeeForm, amount: e.target.value })} />
                                 </div>
                                 <div className="form-group">
-                                  <label>Term<select required className="form-control" value={individualFeeForm.term || ''} onChange={e => setIndividualFeeForm({ ...individualFeeForm, term: e.target.value })}>
+                                  <label htmlFor="ind-fee-term" style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Term</label>
+                                  <select id="ind-fee-term" required className="form-control" value={individualFeeForm.term || ''} onChange={e => setIndividualFeeForm({ ...individualFeeForm, term: e.target.value })}>
                                     <option value="">Select term</option>{['1st Term', '2nd Term', '3rd Term'].map(t => <option key={t}>{t}</option>)}
-                                  </select></label>
+                                  </select>
                                 </div>
                                 <div className="form-group">
-                                  <label>Academic session<input required className="form-control" placeholder="2026/2027" pattern="[0-9]{4}/[0-9]{4}" value={individualFeeForm.academic_year || ''} onChange={e => setIndividualFeeForm({ ...individualFeeForm, academic_year: e.target.value })} /></label>
+                                  <label htmlFor="ind-fee-session" style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Academic session</label>
+                                  <input id="ind-fee-session" required className="form-control" placeholder="2026/2027" pattern="[0-9]{4}/[0-9]{4}" value={individualFeeForm.academic_year || ''} onChange={e => setIndividualFeeForm({ ...individualFeeForm, academic_year: e.target.value })} />
                                 </div>
-                                <button type="submit" className="btn btn-primary" style={{ padding: '8px 16px', height: '38px' }}>Add Fee</button>
+                                <button type="submit" className="btn btn-primary" style={{ padding: '8px 16px', minHeight: '42px', width: '100%' }}>Add Fee</button>
                               </form>
                             </div>
                           )}
 
-                          <div className="table-container" style={{ margin: 0, minHeight: '300px', display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
+                          <div className="table-container fees-responsive-container" style={{ margin: 0, display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
+                            <table className="school-table fees-responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
                               <thead style={{ backgroundColor: 'var(--bg-secondary)', position: 'sticky', top: 0, zIndex: 1 }}>
                                 <tr>
                                   <th style={{ padding: '12px 15px', textAlign: 'left', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Fee Title</th>
@@ -6541,7 +6548,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                     const rem = inv.amount_due - inv.amount_paid;
                                     return (
                                       <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                                        <td style={{ padding: '14px 15px', fontWeight: '600', color: 'var(--text-primary)' }}>
+                                        <td data-label="Fee Title" style={{ padding: '14px 15px', fontWeight: '600', color: 'var(--text-primary)' }}>
                                           <div>{inv.title.split(' - ')[0]}</div>
                                           {inv.title.split(' - ').length > 1 && (
                                             <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal', marginTop: '2px' }}>
@@ -6549,23 +6556,25 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                             </div>
                                           )}
                                         </td>
-                                        <td style={{ padding: '14px 15px' }}>
-                                          <span className="badge" style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontSize: '0.7rem' }}>
-                                            {inv.term && inv.academic_year ? inv.term + ' (' + inv.academic_year + ')' : 'Needs term/session classification'}
-                                          </span><button className="btn btn-secondary no-print" onClick={() => setInvoicePeriod({ id: inv.id, term: inv.term || '', academic_year: inv.academic_year || '' })}>Set term/session</button>
+                                        <td data-label="Term & Session" style={{ padding: '14px 15px' }}>
+                                          <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', justifyContent: 'flex-end' }}>
+                                            <span className="badge" style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontSize: '0.7rem' }}>
+                                              {inv.term && inv.academic_year ? inv.term + ' (' + inv.academic_year + ')' : 'Needs term/session classification'}
+                                            </span>
+                                            <button className="btn btn-secondary no-print" style={{ padding: '4px 10px', fontSize: '0.72rem', minHeight: '30px' }} onClick={() => setInvoicePeriod({ id: inv.id, term: inv.term || '', academic_year: inv.academic_year || '' })}>Set term/session</button>
+                                          </div>
                                         </td>
-                                        <td style={{ padding: '14px 15px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{inv.amount_due.toLocaleString()}</td>
-                                        <td style={{ padding: '14px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{inv.amount_paid.toLocaleString()}</td>
-                                        <td style={{ padding: '14px 15px', textAlign: 'right', color: rem > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: '700' }}>
+                                        <td data-label="Total Fees" style={{ padding: '14px 15px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{inv.amount_due.toLocaleString()}</td>
+                                        <td data-label="Paid" style={{ padding: '14px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{inv.amount_paid.toLocaleString()}</td>
+                                        <td data-label="Debt" style={{ padding: '14px 15px', textAlign: 'right', color: rem > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: '700' }}>
                                           ₦{rem.toLocaleString()}
                                         </td>
-                                        <td style={{ padding: '14px 15px', textAlign: 'center' }}>
+                                        <td data-label="Status" style={{ padding: '14px 15px', textAlign: 'center' }}>
                                           <span className={`badge ${inv.status === 'paid' ? 'badge-success' : inv.status === 'partial' ? 'badge-warning' : 'badge-danger'}`} style={{ fontSize: '0.7rem', padding: '5px 12px', borderRadius: '12px', letterSpacing: '0.5px' }}>
                                             {inv.status.toUpperCase()}
                                           </span>
                                         </td>
-                                        <td style={{ padding: '14px 15px', textAlign: 'center' }} className="no-print">
-                                          {inv.status !== 'paid' && (
+                                        <td data-label="" style={{ padding: '14px 15px', textAlign: 'center' }} className="no-print">{inv.status !== 'paid' && (
                                             <button
                                               className="btn btn-primary"
                                               style={{ padding: '6px 16px', fontSize: '0.75rem', borderRadius: '20px', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.4)', fontWeight: '600' }}
@@ -6582,31 +6591,30 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                             >
                                               Record Payment
                                             </button>
-                                          )}
-                                        </td>
+                                          )}</td>
                                       </tr>
                                     );
                                   });
                                 })()}
                               </tbody>
                             </table>
-                            <div style={{ padding: '10px 15px', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)' }}>
-                              <Pagination
-                                currentPage={modalInvoicePage}
-                                totalItems={invs.length}
-                                pageSize={modalInvoicePageSize}
-                                onPageChange={setModalInvoicePage}
-                                onPageSizeChange={setModalInvoicePageSize}
-                              />
-                            </div>
+                          </div>
+                          <div style={{ marginTop: '10px' }}>
+                            <Pagination
+                              currentPage={modalInvoicePage}
+                              totalItems={invs.length}
+                              pageSize={modalInvoicePageSize}
+                              onPageChange={setModalInvoicePage}
+                              onPageSizeChange={setModalInvoicePageSize}
+                            />
                           </div>
                         </div>
 
                         {/* Section 2: Payment Receipts History */}
                         <div style={{ marginTop: '20px' }}>
                           <h4 style={{ fontSize: '1.05rem', margin: '0 0 12px 0', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}><History size={20} color="var(--primary)" /> Payment Receipts History</h4>
-                          <div className="table-container" style={{ margin: 0, minHeight: '300px', display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
+                          <div className="table-container fees-responsive-container" style={{ margin: 0, display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
+                            <table className="school-table fees-responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
                               <thead style={{ backgroundColor: 'var(--bg-secondary)', position: 'sticky', top: 0, zIndex: 1 }}>
                                 <tr>
                                   <th style={{ padding: '12px 15px', textAlign: 'left', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Receipt #</th>
@@ -6625,12 +6633,12 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                   }
                                   return paginatedRecs.map((rec, idx) => (
                                     <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                                      <td style={{ padding: '12px 15px' }}><code style={{ fontSize: '0.75rem', padding: '5px 8px', borderRadius: '4px', backgroundColor: 'var(--bg-surface)' }}>{rec.receipt_number}</code></td>
-                                      <td style={{ padding: '12px 15px', color: 'var(--text-secondary)' }}>{rec.payment_date}</td>
-                                      <td style={{ padding: '12px 15px', fontWeight: '600', color: 'var(--text-primary)' }}>{rec.title}</td>
-                                      <td style={{ padding: '12px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{rec.amount_paid.toLocaleString()}</td>
-                                      <td style={{ padding: '12px 15px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{rec.logged_by_name || 'Staff'}</td>
-                                      <td style={{ padding: '12px 15px', textAlign: 'center' }} className="no-print">
+                                      <td data-label="Receipt #" style={{ padding: '12px 15px' }}><code style={{ fontSize: '0.75rem', padding: '5px 8px', borderRadius: '4px', backgroundColor: 'var(--bg-surface)' }}>{rec.receipt_number}</code></td>
+                                      <td data-label="Date" style={{ padding: '12px 15px', color: 'var(--text-secondary)' }}>{rec.payment_date}</td>
+                                      <td data-label="Fee Item" style={{ padding: '12px 15px', fontWeight: '600', color: 'var(--text-primary)' }}>{rec.title}</td>
+                                      <td data-label="Amount Paid" style={{ padding: '12px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{rec.amount_paid.toLocaleString()}</td>
+                                      <td data-label="Logged By" style={{ padding: '12px 15px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{rec.logged_by_name || 'Staff'}</td>
+                                      <td data-label="" style={{ padding: '12px 15px', textAlign: 'center' }} className="no-print">
                                         <button
                                           className="btn btn-outline btn-sm"
                                           style={{ padding: '6px 14px', fontSize: '0.75rem', borderRadius: '20px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
@@ -6657,15 +6665,15 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                 })()}
                               </tbody>
                             </table>
-                            <div style={{ padding: '10px 15px', borderTop: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)' }}>
-                              <Pagination
-                                currentPage={modalReceiptPage}
-                                totalItems={recs.length}
-                                pageSize={modalReceiptPageSize}
-                                onPageChange={setModalReceiptPage}
-                                onPageSizeChange={setModalReceiptPageSize}
-                              />
-                            </div>
+                          </div>
+                          <div style={{ marginTop: '10px' }}>
+                            <Pagination
+                              currentPage={modalReceiptPage}
+                              totalItems={recs.length}
+                              pageSize={modalReceiptPageSize}
+                              onPageChange={setModalReceiptPage}
+                              onPageSizeChange={setModalReceiptPageSize}
+                            />
                           </div>
                         </div>
                       </>
@@ -6684,11 +6692,16 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           ======================================================= */}
         {selectedReceipt && (
           <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000' }}>
-              <button className="modal-close no-print" onClick={() => setSelectedReceipt(null)} style={{ color: '#000' }}>✕</button>
+          <div className="modal-overlay" onClick={() => setSelectedReceipt(null)}>
+            <div className="modal-content glass-panel receipt-modal" role="dialog" aria-modal="true" aria-label="Official Payment Receipt" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', padding: 0 }} onClick={(e) => e.stopPropagation()}>
+              <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '700' }}>
+                  <Receipt size={18} /> Official Payment Receipt
+                </div>
+                <button type="button" className="modal-close" aria-label="Close receipt modal" onClick={() => setSelectedReceipt(null)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'static', fontSize: '1.1rem' }}>✕</button>
+              </div>
 
-              <div className="print-area" style={{ fontFamily: '"Inter", "Segoe UI", sans-serif', padding: '20px 10px', color: '#000' }} ref={receiptSlipRef}>
+              <div className="print-area receipt-print-area" style={{ fontFamily: '"Inter", "Segoe UI", sans-serif', padding: '20px 16px', color: '#000' }} ref={receiptSlipRef}>
                 <div style={{ textAlign: 'center', paddingBottom: '15px', borderBottom: '2px solid #e5e7eb', marginBottom: '20px' }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '50px', height: '50px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'white', marginBottom: '10px' }}>
                     <Receipt size={24} />
@@ -6701,23 +6714,23 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem', marginBottom: '20px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Receipt No:</span>
                     <strong style={{ fontFamily: 'monospace' }}>{selectedReceipt.receipt_number || 'N/A'}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Date:</span>
                     <strong>{selectedReceipt.payment_date || new Date().toLocaleDateString()}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Student Name:</span>
                     <strong>{selectedReceipt.full_name || selectedStudentForHistory?.full_name || 'N/A'}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Admission No:</span>
                     <strong style={{ fontFamily: 'monospace' }}>{selectedReceipt.admission_number || selectedStudentForHistory?.admission_number || 'N/A'}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Class:</span>
                     <strong>{selectedReceipt.class_name || selectedStudentForHistory?.class_name || 'N/A'}</strong>
                   </div>
@@ -6731,19 +6744,19 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.85rem' }}>
                     {selectedReceipt.true_amount_due && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ color: '#000' }}>Total Billed:</span>
                         <span style={{ fontFamily: 'monospace', fontWeight: '600' }}>₦{Number(selectedReceipt.true_amount_due).toLocaleString()}</span>
                       </div>
                     )}
                     {selectedReceipt.true_amount_paid !== undefined && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ color: '#000' }}>Cumulative Paid To Date:</span>
                         <span style={{ fontFamily: 'monospace', fontWeight: '600' }}>₦{Number(selectedReceipt.true_amount_paid).toLocaleString()}</span>
                       </div>
                     )}
                     {selectedReceipt.true_amount_due && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#ef4444' }}>
+                      <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between', color: '#ef4444' }}>
                         <span>Current Balance Owed:</span>
                         <span style={{ fontFamily: 'monospace', fontWeight: '700' }}>₦{Math.max(0, Number(selectedReceipt.true_amount_due) - Number(selectedReceipt.true_amount_paid)).toLocaleString()}</span>
                       </div>
@@ -6751,7 +6764,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px', gap: '10px', flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontSize: '0.75rem', color: '#2563eb', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.5px' }}>This Payment</div>
                     <div style={{ fontSize: '0.8rem', color: '#3b82f6', marginTop: '2px' }}>via {selectedReceipt.payment_method || 'Cash'}</div>
@@ -6787,9 +6800,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
               </div>
 
-              <div style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px' }} className="no-print">
-                <button className="btn btn-primary" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => exportPDF(receiptSlipRef, `receipt_${selectedReceipt?.receipt_number || 'slip'}.pdf`)}><Download size={16} /> Download PDF</button>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderTop: '1px solid #eee', gap: '10px' }} className="no-print receipt-modal__actions">
                 <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSelectedReceipt(null)}>Close</button>
+                <button className="btn btn-primary" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => exportPDF(receiptSlipRef, `receipt_${selectedReceipt?.receipt_number || 'slip'}.pdf`)}><Download size={16} /> Download PDF</button>
               </div>
             </div>
           </div>
