@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import api from '../utils/api';
+import PasswordInput from './PasswordInput';
 
 export default function RequiredPasswordChange({ user, onComplete, onLogout }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -44,15 +45,15 @@ export default function RequiredPasswordChange({ user, onComplete, onLogout }) {
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             Current password
-            <input className="form-control" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+            <PasswordInput autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
           </label>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             New password
-            <input className="form-control" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+            <PasswordInput autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
           </label>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             Confirm new password
-            <input className="form-control" type="password" autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required />
+            <PasswordInput autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required />
           </label>
           <button className="btn btn-primary" type="submit" disabled={saving}>
             {saving ? 'Updating password…' : 'Change password and continue'}

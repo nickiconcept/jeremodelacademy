@@ -1,5 +1,16 @@
-const CACHE_NAME = 'jma-portal-shell-v3';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/jma-app-icon.svg', '/favicon.svg'];
+const CACHE_NAME = 'jma-portal-shell-v4';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.ico',
+  '/favicon-32x32.png',
+  '/apple-touch-icon.png',
+  '/pwa-192x192.png',
+  '/pwa-192x192-maskable.png',
+  '/pwa-512x512.png',
+  '/jma-app-icon.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));

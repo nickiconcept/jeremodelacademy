@@ -120,7 +120,8 @@ class WebsiteController extends Controller
         }
 
         $allowed = [
-            'landing_school_name', 'landing_tagline', 'landing_address', 'contact_phone', 'contact_email', 'landing_hero_desc', 'ticker_text', 'ticker_speed',
+            'landing_school_name', 'landing_tagline', 'landing_hero_title', 'landing_hero_desc',
+            'landing_address', 'contact_phone', 'contact_email', 'ticker_text', 'ticker_speed',
             'feature1_icon', 'feature1_title', 'feature1_desc',
             'feature2_icon', 'feature2_title', 'feature2_desc',
             'feature3_icon', 'feature3_title', 'feature3_desc',

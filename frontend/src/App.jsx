@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
 import DashboardLayout from './components/DashboardLayout';
@@ -15,6 +15,27 @@ const OFFLINE_SESSION_KEY = 'jma_offline_session';
 const OFFLINE_SETTINGS_KEY = 'jma_offline_settings';
 const PUBLIC_SETTINGS_CACHE_KEY = 'jma_public_settings_cache';
 const OFFLINE_SESSION_MAX_AGE = 12 * 60 * 60 * 1000;
+const PUBLIC_HASH_ROUTES = new Set(['home', 'login', 'coming-soon']);
+
+const DEFAULT_PUBLIC_SETTINGS = {
+  landing_school_name: 'Jere Model Academy',
+  landing_tagline: 'Academic Excellence is our Priority',
+  landing_hero_title: 'Inspiring Academic Excellence & Character Leadership',
+  landing_hero_desc: 'Jere Model Academy is committed to nurturing confident learners through rigorous academics, strong moral character, and modern digital learning.',
+  landing_address: 'Opposite Jabal-Annur Mosque, New Abuja Road, Jere Kagarko LGA, Kaduna State',
+  contact_phone: '+234 (0) 800 000 0000',
+  contact_email: 'info@jeremodelacademy.com.ng',
+  about_us_content: 'We are a premier educational institution dedicated to nurturing young minds and building future leaders. Our commitment to academic rigour, moral development, and holistic education sets us apart.',
+  school_logo_url: null,
+  about_us_image_url: null,
+  ticker_text: '',
+  ticker_speed: 'normal',
+  public_stats: {
+    students_count: null,
+    teachers_count: null,
+    subjects_count: null,
+  },
+};
 
 function readStoredJson(key) {
   try {
@@ -22,6 +43,23 @@ function readStoredJson(key) {
   } catch {
     return null;
   }
+}
+
+function parseLocationHash() {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (!raw) return { route: '', sub: null };
+  const [route = '', sub = null] = raw.split('/');
+  return { route, sub: sub || null };
+}
+
+function getSavedDashboardTab() {
+  const saved = localStorage.getItem('jma_active_tab');
+  return (saved && saved !== 'undefined' && saved !== 'null') ? saved : 'dashboard';
+}
+
+function getSavedDashboardSubTab() {
+  const saved = localStorage.getItem('jma_active_subtab');
+  return (saved && saved !== 'undefined' && saved !== 'null') ? saved : null;
 }
 
 function rememberTeacherSession(user) {
@@ -46,55 +84,127 @@ function rememberTeacherSession(user) {
 function AppContent() {
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState(() => {
-    const hash = window.location.hash.replace('#/', '').replace('#', '');
-    if (hash) return hash.split('/')[0];
-    const saved = localStorage.getItem('jma_active_tab');
-    return (saved && saved !== 'undefined' && saved !== 'null') ? saved : 'dashboard';
+    const { route } = parseLocationHash();
+    if (route && !PUBLIC_HASH_ROUTES.has(route)) return route;
+    return getSavedDashboardTab();
   });
   const [subTab, setSubTab] = useState(() => {
-    const hash = window.location.hash.replace('#/', '').replace('#', '');
-    if (hash) return hash.split('/')[1] || null;
-    const saved = localStorage.getItem('jma_active_subtab');
-    return (saved && saved !== 'undefined' && saved !== 'null') ? saved : null;
+    const { route, sub } = parseLocationHash();
+    if (route && !PUBLIC_HASH_ROUTES.has(route)) return sub;
+    return getSavedDashboardSubTab();
   });
-  const [settings, setSettings] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [showLogin, setShowLogin] = useState(false);
+  const [settings, setSettings] = useState(() => {
+    const cachedPublic = readStoredJson(PUBLIC_SETTINGS_CACHE_KEY)?.data;
+    return cachedPublic ? { ...DEFAULT_PUBLIC_SETTINGS, ...cachedPublic } : DEFAULT_PUBLIC_SETTINGS;
+  });
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('jma_token')));
+  const [showLogin, setShowLogin] = useState(() => parseLocationHash().route === 'login');
   const [settingsError, setSettingsError] = useState(false);
   const [sessionRestoreError, setSessionRestoreError] = useState('');
   const [retryCountdown, setRetryCountdown] = useState(0);
+
+  const userRef = useRef(user);
+  const hasAuthenticatedSettingsRef = useRef(false);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Sync settings and token session on mount
   useEffect(() => {
     fetchPublicSettings();
     verifySession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hash Routing for Browser Back/Forward Buttons
+  // Dynamically sync browser favicon, Apple touch icon, and document title
   useEffect(() => {
-    const handlePopState = () => {
-      const hash = window.location.hash.replace('#/', '').replace('#', '');
-      if (hash) {
-        const parts = hash.split('/');
-        setActiveTab(parts[0]);
-        setSubTab(parts[1] || null);
+    const schoolName = settings?.landing_school_name || 'Jere Model Academy';
+    document.title = `${schoolName} Portal`;
+
+    const logoUrl = settings?.school_logo_url || '';
+    const iconHref = logoUrl || '/favicon-32x32.png';
+    const shortcutHref = logoUrl || '/favicon.ico';
+    const appleHref = logoUrl || '/apple-touch-icon.png';
+
+    const iconLinks = document.querySelectorAll('link[rel="icon"]');
+    iconLinks.forEach((link) => {
+      if (link.dataset.staticType === 'svg' || link.getAttribute('type') === 'image/svg+xml') {
+        link.dataset.staticType = 'svg';
+        if (logoUrl) {
+          link.removeAttribute('type');
+          link.setAttribute('href', logoUrl);
+        } else {
+          link.setAttribute('type', 'image/svg+xml');
+          link.setAttribute('href', '/jma-app-icon.svg');
+        }
+        return;
+      }
+      if (logoUrl) {
+        link.removeAttribute('sizes');
+        link.removeAttribute('type');
       } else {
-        const savedTab = localStorage.getItem('jma_active_tab') || 'dashboard';
-        const savedSubTab = localStorage.getItem('jma_active_subtab') || null;
+        link.setAttribute('type', 'image/png');
+        link.setAttribute('sizes', '32x32');
+      }
+      link.setAttribute('href', iconHref);
+    });
+
+    const shortcutLink = document.querySelector('link[rel="shortcut icon"]');
+    if (shortcutLink) shortcutLink.setAttribute('href', shortcutHref);
+
+    const appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+    if (appleLink) appleLink.setAttribute('href', appleHref);
+  }, [settings?.school_logo_url, settings?.landing_school_name]);
+
+  // Prevent dark theme class from bleeding onto public or onboarding screens
+  useEffect(() => {
+    if (!user || user.must_change_password || user.must_add_signature) {
+      document.body.classList.remove('dark');
+    }
+  }, [user]);
+
+  // Hash Routing for Browser Back/Forward Buttons (isolated between public and portal routes)
+  useEffect(() => {
+    const handleHashSync = () => {
+      const { route, sub } = parseLocationHash();
+      if (!userRef.current) {
+        setShowLogin(route === 'login');
+        return;
+      }
+
+      if (route && !PUBLIC_HASH_ROUTES.has(route)) {
+        setActiveTab(route);
+        setSubTab(sub);
+      } else {
+        const savedTab = getSavedDashboardTab();
+        const savedSub = getSavedDashboardSubTab();
         setActiveTab(savedTab);
-        setSubTab(savedSubTab);
+        setSubTab(savedSub);
+        if (!userRef.current.must_change_password && !userRef.current.must_add_signature) {
+          const nextHash = savedSub ? `#/${savedTab}/${savedSub}` : `#/${savedTab}`;
+          window.history.replaceState(null, '', nextHash);
+        }
       }
     };
 
-    window.addEventListener('popstate', handlePopState);
-    if (window.location.hash) {
-      handlePopState();
-    } else {
-      const initialHash = subTab ? `#/${activeTab}/${subTab}` : `#/${activeTab}`;
-      window.history.replaceState(null, '', initialHash);
-    }
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handleHashSync);
+    window.addEventListener('hashchange', handleHashSync);
+    handleHashSync();
+    return () => {
+      window.removeEventListener('popstate', handleHashSync);
+      window.removeEventListener('hashchange', handleHashSync);
+    };
   }, []);
+
+  // Ensure authenticated portal dashboard always has an isolated portal hash
+  useEffect(() => {
+    if (!user || user.must_change_password || user.must_add_signature) return;
+    const { route } = parseLocationHash();
+    if (!route || PUBLIC_HASH_ROUTES.has(route)) {
+      const nextHash = subTab ? `#/${activeTab}/${subTab}` : `#/${activeTab}`;
+      window.history.replaceState(null, '', nextHash);
+    }
+  }, [user, activeTab, subTab]);
 
   const handleSelectTab = (tabId, subTabId = null) => {
     setActiveTab(tabId);
@@ -109,18 +219,34 @@ function AppContent() {
     }
   };
 
+  const handleEnterPortal = () => {
+    setShowLogin(true);
+    if (parseLocationHash().route !== 'login') {
+      window.history.pushState(null, '', '#/login');
+    }
+  };
+
+  const handleExitLogin = () => {
+    setShowLogin(false);
+    if (parseLocationHash().route === 'login') {
+      window.history.pushState(null, '', '#/home');
+    }
+  };
+
   const fetchSettings = async () => {
     try {
       const data = await api.getSettings();
-      setSettings(data);
+      hasAuthenticatedSettingsRef.current = true;
+      setSettings(data || DEFAULT_PUBLIC_SETTINGS);
       setSettingsError(false);
-      if (user?.role === 'teacher' || readStoredJson(OFFLINE_SESSION_KEY)?.user?.role === 'teacher') {
-        localStorage.setItem(OFFLINE_SETTINGS_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+      if (userRef.current?.role === 'teacher' || readStoredJson(OFFLINE_SESSION_KEY)?.user?.role === 'teacher') {
+        localStorage.setItem(OFFLINE_SETTINGS_KEY, JSON.stringify({ data: data || DEFAULT_PUBLIC_SETTINGS, savedAt: Date.now() }));
       }
     } catch (err) {
       console.error('Failed to load system settings:', err);
       const cached = readStoredJson(OFFLINE_SETTINGS_KEY);
       if (cached?.data && Date.now() - cached.savedAt <= OFFLINE_SESSION_MAX_AGE) {
+        hasAuthenticatedSettingsRef.current = true;
         setSettings(cached.data);
         setSettingsError(false);
       } else {
@@ -130,17 +256,22 @@ function AppContent() {
   };
 
   const fetchPublicSettings = async () => {
+    if (hasAuthenticatedSettingsRef.current) return;
     try {
       const data = await api.getPublicSettings();
-      setSettings(data);
+      if (hasAuthenticatedSettingsRef.current) return;
+      const merged = data ? { ...DEFAULT_PUBLIC_SETTINGS, ...data } : DEFAULT_PUBLIC_SETTINGS;
+      setSettings((prev) => (hasAuthenticatedSettingsRef.current ? prev : merged));
       setSettingsError(false);
-      localStorage.setItem(PUBLIC_SETTINGS_CACHE_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+      if (data) {
+        localStorage.setItem(PUBLIC_SETTINGS_CACHE_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+      }
     } catch (err) {
       console.error('Failed to load public school settings:', err);
+      if (hasAuthenticatedSettingsRef.current) return;
       const cached = readStoredJson(PUBLIC_SETTINGS_CACHE_KEY);
-      if (cached?.data) {
-        setSettings(cached.data);
-      }
+      const fallback = cached?.data ? { ...DEFAULT_PUBLIC_SETTINGS, ...cached.data } : DEFAULT_PUBLIC_SETTINGS;
+      setSettings((prev) => (hasAuthenticatedSettingsRef.current ? prev : fallback));
       setSettingsError(false);
     }
   };
@@ -148,6 +279,7 @@ function AppContent() {
   const verifySession = async () => {
     const token = localStorage.getItem('jma_token');
     if (!token) {
+      hasAuthenticatedSettingsRef.current = false;
       setLoading(false);
       return;
     }
@@ -168,6 +300,7 @@ function AppContent() {
     } catch (err) {
       console.error('Invalid saved session token:', err);
       api.logout();
+      hasAuthenticatedSettingsRef.current = false;
       setShowLogin(true);
       setLoading(false);
       return;
@@ -176,6 +309,7 @@ function AppContent() {
     try {
       // Do not render a role dashboard from unverified cached/token claims.
       const freshUser = await api.getMe();
+      userRef.current = freshUser;
       setUser(freshUser);
       rememberTeacherSession(freshUser);
       if (!freshUser.must_change_password && !freshUser.must_add_signature) {
@@ -188,6 +322,7 @@ function AppContent() {
 
       if (isLaravelUnauthorized) {
         api.logout();
+        hasAuthenticatedSettingsRef.current = false;
         localStorage.removeItem(OFFLINE_SESSION_KEY);
         localStorage.removeItem(OFFLINE_SETTINGS_KEY);
         setShowLogin(true);
@@ -198,7 +333,10 @@ function AppContent() {
           && offlineSession.user.signature_verified === true
           && Date.now() - offlineSession.verifiedAt <= OFFLINE_SESSION_MAX_AGE;
         if (sessionIsFresh && offlineSettings?.data && Date.now() - offlineSettings.savedAt <= OFFLINE_SESSION_MAX_AGE) {
-          setUser({ ...offlineSession.user, offlineMode: true });
+          hasAuthenticatedSettingsRef.current = true;
+          const offlineUser = { ...offlineSession.user, offlineMode: true };
+          userRef.current = offlineUser;
+          setUser(offlineUser);
           setSettings(offlineSettings.data);
           setSettingsError(false);
           setSessionRestoreError('');
@@ -230,19 +368,25 @@ function AppContent() {
   };
 
   const handleLoginSuccess = async (loggedInUser) => {
+    userRef.current = loggedInUser;
     rememberTeacherSession(loggedInUser);
     if (!loggedInUser.must_change_password && !loggedInUser.must_add_signature) {
       await fetchSettings();
     }
     setUser(loggedInUser);
+    setShowLogin(false);
     setActiveTab('dashboard'); // Default landing page
     setSubTab(null);
     localStorage.removeItem('jma_active_tab');
     localStorage.removeItem('jma_active_subtab');
+    window.history.replaceState(null, '', '#/dashboard');
   };
 
   const handleLogout = () => {
     api.logout();
+    hasAuthenticatedSettingsRef.current = false;
+    userRef.current = null;
+    document.body.classList.remove('dark');
     localStorage.removeItem(OFFLINE_SESSION_KEY);
     localStorage.removeItem(OFFLINE_SETTINGS_KEY);
     setUser(null);
@@ -252,7 +396,8 @@ function AppContent() {
     localStorage.removeItem('jma_active_tab');
     localStorage.removeItem('jma_active_subtab');
     localStorage.removeItem('jma_user');
-    window.history.pushState(null, '', `#/dashboard`);
+    window.history.pushState(null, '', '#/home');
+    fetchPublicSettings();
   };
 
   const retrySessionRestore = () => {
@@ -276,6 +421,7 @@ function AppContent() {
 
   const handlePasswordChangeComplete = async () => {
     const freshUser = await api.getMe();
+    userRef.current = freshUser;
     rememberTeacherSession(freshUser);
     if (!freshUser.must_change_password && !freshUser.must_add_signature) {
       await fetchSettings();
@@ -286,15 +432,15 @@ function AppContent() {
   if (settingsError) {
     return (
       <div style={{
-        minHeight: '100vh', display: 'flex', flexDirection: 'column', 
-        alignItems: 'center', justifyContent: 'center', 
+        minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
         background: 'var(--bg-primary, #f9fafb)', color: 'var(--text-primary, #111827)'
       }}>
         <h2 style={{ marginBottom: '10px' }}>Connection Error</h2>
         <p style={{ color: 'var(--text-muted, #6b7280)', marginBottom: '20px' }}>
           Failed to synchronize portal data. Please check if the backend server is running.
         </p>
-        <button 
+        <button
           onClick={() => window.location.reload()}
           style={{ padding: '10px 20px', background: '#0ea5e9', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
         >
@@ -382,7 +528,7 @@ function AppContent() {
 
         <div style={{ textAlign: 'center' }}>
           <h3 style={{ fontSize: '1.15rem', fontWeight: '700', margin: '0 0 6px 0', color: 'var(--text-primary)' }}>
-            Jere Model Academy Portal
+            {settings?.landing_school_name || 'Jere Model Academy'} Portal
           </h3>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', margin: 0 }}>
             Synchronizing portal data...
@@ -406,9 +552,9 @@ function AppContent() {
   // If not logged in, show Landing Page or Login Screen
   if (!user) {
     if (!showLogin) {
-      return <LandingPage settings={settings} onEnterPortal={() => setShowLogin(true)} />;
+      return <LandingPage settings={settings} onEnterPortal={handleEnterPortal} />;
     }
-    return <Login onLoginSuccess={handleLoginSuccess} onBack={() => setShowLogin(false)} settings={settings} />;
+    return <Login onLoginSuccess={handleLoginSuccess} onBack={handleExitLogin} settings={settings} />;
   }
 
   if (user.must_change_password) {

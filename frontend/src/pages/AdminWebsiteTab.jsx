@@ -28,7 +28,7 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
   const [events, setEvents]   = useState([]);
   const [schoolInfo, setSchoolInfo] = useState({
     landing_school_name: '', landing_tagline: '', landing_address: '',
-    contact_phone: '', contact_email: '', landing_hero_desc: '',
+    contact_phone: '', contact_email: '', landing_hero_title: '', landing_hero_desc: '',
     ticker_text: '', ticker_speed: 'normal'
   });
   const [aboutUs, setAboutUs] = useState('');
@@ -56,6 +56,7 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
         landing_address:     settings.landing_address     || '',
         contact_phone:       settings.contact_phone       || '',
         contact_email:       settings.contact_email       || '',
+        landing_hero_title:  settings.landing_hero_title  || '',
         landing_hero_desc:   settings.landing_hero_desc   || '',
         ticker_text:         settings.ticker_text         || '',
         ticker_speed:        settings.ticker_speed        || 'normal',
@@ -87,15 +88,28 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
     finally { setLoading(false); }
   };
 
+  const escapeHtml = (str) => String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  const extractErrorHtml = (err, fallback) => {
+    const errors = err?.response?.data?.errors;
+    if (errors && typeof errors === 'object') {
+      const flat = Object.values(errors).flat().filter(Boolean).map(escapeHtml);
+      if (flat.length > 0) return flat.join('<br>');
+    }
+    const raw = err?.response?.data?.message || err?.response?.data?.error || err?.message || fallback;
+    return escapeHtml(raw);
+  };
+
   // ── Savers ───────────────────────────────────────────────────────
   const save = async (key, fn) => {
     try { setSaving(key); await fn(); if (fetchSettings) await fetchSettings(); toast('Saved successfully!'); }
-    catch (err) { 
-      let msg = err.response?.data?.message || 'Failed to save. Please try again.';
-      if (err.response?.data?.errors) {
-        msg = Object.values(err.response.data.errors).flat().join('<br>');
-      }
-      Swal.fire({ icon: 'error', title: 'Error', html: msg }); 
+    catch (err) {
+      Swal.fire({ icon: 'error', title: 'Error', html: extractErrorHtml(err, 'Failed to save. Please try again.') });
     }
     finally { setSaving(''); }
   };
@@ -116,8 +130,9 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
       if (fetchSettings) await fetchSettings();
       toast('Logo uploaded successfully!');
     } catch (err) {
-      Swal.fire('Error', 'Failed to upload logo', 'error');
+      Swal.fire({ icon: 'error', title: 'Upload Failed', html: extractErrorHtml(err, 'Failed to upload logo') });
     } finally {
+      e.target.value = '';
       setSaving('');
     }
   };
@@ -131,8 +146,9 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
       if (fetchSettings) await fetchSettings();
       toast('About Us image uploaded!');
     } catch (err) {
-      Swal.fire('Error', 'Failed to upload image', 'error');
+      Swal.fire({ icon: 'error', title: 'Upload Failed', html: extractErrorHtml(err, 'Failed to upload image') });
     } finally {
+      e.target.value = '';
       setSaving('');
     }
   };
@@ -271,7 +287,8 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
             {[
               { key: 'landing_school_name', label: 'School Name', placeholder: 'e.g. Jere Model Academy', full: false },
               { key: 'landing_tagline', label: 'Tagline / Motto', placeholder: 'e.g. Inspiring Excellence…', full: false },
-              { key: 'landing_hero_desc', label: 'Hero Description', placeholder: 'Short text shown on hero', full: true },
+              { key: 'landing_hero_title', label: 'Hero Headline', placeholder: 'e.g. Inspiring Academic Excellence & Character Leadership', full: true },
+              { key: 'landing_hero_desc', label: 'Hero Description', placeholder: 'Short supporting text shown on hero', full: true },
               { key: 'landing_address', label: 'Address', placeholder: 'e.g. No 1 School Road, Kaduna State', full: true },
               { key: 'contact_phone', label: 'Phone Number', placeholder: '+234 (0) 123 456 7890', full: false },
               { key: 'contact_email', label: 'Email Address', placeholder: 'info@school.edu', full: false },

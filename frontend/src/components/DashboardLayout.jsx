@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import MobileBottomNav from './MobileBottomNav';
 import MobileMoreSheet from './MobileMoreSheet';
 import OfflineSyncControl from './OfflineSyncControl';
+import PasswordInput from './PasswordInput';
 import api, { resolvePhotoUrl } from '../utils/api';
 import { Sun, Moon, User, LogOut, ShieldAlert, Bell, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -423,13 +424,13 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
                 {[
-                  { label: 'Current Password', value: oldPassword, onChange: e => setOldPassword(e.target.value) },
-                  { label: 'New Password', value: newPassword, onChange: e => setNewPassword(e.target.value), minLength: 8 },
-                  { label: 'Confirm New Password', value: confirmPassword, onChange: e => setConfirmPassword(e.target.value), minLength: 8 },
-                ].map(({ label, value, onChange, minLength }) => (
-                  <div key={label}>
-                    <label style={{ fontSize: '0.78rem', fontWeight: '600', marginBottom: '5px', display: 'block', color: 'var(--text-secondary)' }}>{label}</label>
-                    <input type="password" className="form-control" value={value} onChange={onChange} minLength={minLength} required />
+                  { id: 'profile-current-password', label: 'Current Password', value: oldPassword, onChange: e => setOldPassword(e.target.value), autoComplete: 'current-password' },
+                  { id: 'profile-new-password', label: 'New Password', value: newPassword, onChange: e => setNewPassword(e.target.value), minLength: 8, autoComplete: 'new-password' },
+                  { id: 'profile-confirm-password', label: 'Confirm New Password', value: confirmPassword, onChange: e => setConfirmPassword(e.target.value), minLength: 8, autoComplete: 'new-password' },
+                ].map(({ id, label, value, onChange, minLength, autoComplete }) => (
+                  <div key={id}>
+                    <label htmlFor={id} style={{ fontSize: '0.78rem', fontWeight: '600', marginBottom: '5px', display: 'block', color: 'var(--text-secondary)' }}>{label}</label>
+                    <PasswordInput id={id} value={value} onChange={onChange} minLength={minLength} autoComplete={autoComplete} required />
                   </div>
                 ))}
               </div>

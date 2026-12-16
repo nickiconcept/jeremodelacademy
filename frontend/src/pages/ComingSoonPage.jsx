@@ -1,41 +1,56 @@
 import React from 'react';
-import { ArrowLeft, GraduationCap, Sparkles } from 'lucide-react';
-import './LandingPage.css';
+import { ArrowLeft, ArrowRight, GraduationCap, Sparkles } from 'lucide-react';
+import styles from './LandingPage.module.css';
 
-export default function ComingSoonPage({ title, schoolName, schoolLogo, onBack }) {
+export default function ComingSoonPage({
+  title,
+  schoolName = 'Jere Model Academy',
+  schoolLogo,
+  tagline = 'Academic Excellence is our Priority',
+  onBack,
+  onEnterPortal,
+}) {
   return (
-    <main className="lp-coming-soon" aria-labelledby="coming-soon-title">
-      <div className="lp-coming-soon__glow lp-coming-soon__glow--one" aria-hidden="true" />
-      <div className="lp-coming-soon__glow lp-coming-soon__glow--two" aria-hidden="true" />
-
-      <header className="lp-coming-soon__header">
-        <div className="lp-coming-soon__brand">
+    <main className={styles.comingSoon} aria-labelledby="coming-soon-title">
+      <header className={styles.comingSoonHeader}>
+        <div className={styles.comingSoonBrand}>
           {schoolLogo ? (
-            <img src={schoolLogo} alt="" className="lp-coming-soon__logo" />
+            <img src={schoolLogo} alt={`${schoolName} logo`} className={styles.comingSoonLogo} />
           ) : (
-            <span className="lp-coming-soon__logo-fallback"><GraduationCap size={24} /></span>
+            <span className={styles.comingSoonLogoFallback} aria-hidden="true">
+              <GraduationCap size={22} />
+            </span>
           )}
           <span>{schoolName}</span>
         </div>
-        <button type="button" className="lp-coming-soon__back" onClick={onBack}>
-          <ArrowLeft size={17} /> Back to website
+        <button type="button" className={styles.comingSoonBack} onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden="true" /> Back to website
         </button>
       </header>
 
-      <section className="lp-coming-soon__content">
-        <div className="lp-coming-soon__icon"><Sparkles size={30} /></div>
-        <p className="lp-coming-soon__eyebrow">{title}</p>
-        <h1 id="coming-soon-title">Coming Soon</h1>
-        <p className="lp-coming-soon__description">
-          We’re preparing this page for you. Please check back soon for updates from {schoolName}.
+      <section className={styles.comingSoonContent}>
+        <div className={styles.comingSoonIcon} aria-hidden="true">
+          <Sparkles size={30} />
+        </div>
+        <p className={styles.comingSoonEyebrow}>{title}</p>
+        <h1 id="coming-soon-title" className={styles.comingSoonTitle}>Coming Soon</h1>
+        <p className={styles.comingSoonDesc}>
+          We’re preparing this section for parents, students, and visitors of {schoolName}. Check back soon or sign in to the school portal for student records, results, and fees.
         </p>
-        <button type="button" className="lp-coming-soon__primary" onClick={onBack}>
-          <ArrowLeft size={17} /> Return to the school website
-        </button>
+        <div className={styles.comingSoonActions}>
+          <button type="button" className={styles.comingSoonPrimary} onClick={onBack}>
+            <ArrowLeft size={16} aria-hidden="true" /> Return to Website
+          </button>
+          {onEnterPortal && (
+            <button type="button" className={styles.comingSoonSecondary} onClick={onEnterPortal}>
+              Portal Sign-In <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </section>
 
-      <footer className="lp-coming-soon__footer">
-        {schoolName} <span aria-hidden="true">·</span> Inspiring Excellence, Cultivating Leaders
+      <footer className={styles.comingSoonFooter}>
+        {schoolName} <span aria-hidden="true">·</span> {tagline}
       </footer>
     </main>
   );
