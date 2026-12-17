@@ -12,6 +12,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
   
   const [loading, setLoading] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [includeAttendance, setIncludeAttendance] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
   const [bulkData, setBulkData] = useState([]);
   const [error, setError] = useState('');
@@ -75,14 +76,16 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
         term,
         academic_year: session,
         type: 'teacher',
-        overwrite: false
+        overwrite: false,
+        include_attendance: includeAttendance,
       });
       const principalRes = await api.generateBulkAiRemarks({
         class_id: selectedClassId,
         term,
         academic_year: session,
         type: 'principal',
-        overwrite: false
+        overwrite: false,
+        include_attendance: includeAttendance,
       });
       const tGen = teacherRes?.summary?.generated || 0;
       const pGen = principalRes?.summary?.generated || 0;
@@ -198,15 +201,41 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
         </div>
 
         {settings?.remark_generation_mode === 'ai' && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleGenerateMissingAiRemarks}
-            disabled={loading || generatingAi || bulkData.length === 0}
-            style={{ padding: '10px 18px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', borderRadius: '20px' }}
-          >
-            <Sparkles size={17} /> {generatingAi ? 'Generating AI Remarks...' : 'Generate Missing AI Remarks'}
-          </button>
+          <>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '20px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-primary)',
+                fontSize: '0.84rem',
+                fontWeight: 500,
+                cursor: 'pointer',
+                userSelect: 'none',
+              }}
+              title="When checked, recorded student attendance will also be factored into AI remarks."
+            >
+              <input
+                type="checkbox"
+                checked={includeAttendance}
+                onChange={(e) => setIncludeAttendance(e.target.checked)}
+                style={{ cursor: 'pointer' }}
+              />
+              Include Attendance
+            </label>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleGenerateMissingAiRemarks}
+              disabled={loading || generatingAi || bulkData.length === 0}
+              style={{ padding: '10px 18px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', borderRadius: '20px' }}
+            >
+              <Sparkles size={17} /> {generatingAi ? 'Generating AI Remarks...' : 'Generate Missing AI Remarks'}
+            </button>
+          </>
         )}
 
         <button

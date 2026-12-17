@@ -135,6 +135,7 @@ class RemarkController extends Controller
             'term' => 'required|string',
             'academic_year' => 'required|string',
             'type' => 'required|in:teacher,principal',
+            'include_attendance' => 'sometimes|boolean',
         ]);
 
         $user = $this->authenticatedUser();
@@ -147,13 +148,16 @@ class RemarkController extends Controller
             return $configError;
         }
 
+        $includeAttendance = (bool) ($validated['include_attendance'] ?? false);
         $classContext = $classId ? $this->buildClassMetrics((int) $classId, $validated['term'], $validated['academic_year']) : null;
         $evidence = $this->buildStudentEvidence(
             (int) $validated['student_id'],
             $validated['term'],
             $validated['academic_year'],
             $validated['type'],
-            $classContext
+            $classContext,
+            null,
+            $includeAttendance
         );
 
         if (! $evidence['has_enough_data']) {
@@ -192,6 +196,7 @@ class RemarkController extends Controller
             'academic_year' => 'required|string',
             'type' => 'required|in:teacher,principal',
             'overwrite' => 'sometimes|boolean',
+            'include_attendance' => 'sometimes|boolean',
         ]);
 
         $user = $this->authenticatedUser();
@@ -209,6 +214,7 @@ class RemarkController extends Controller
 
         $classId = (int) $validated['class_id'];
         $overwrite = (bool) ($validated['overwrite'] ?? false);
+        $includeAttendance = (bool) ($validated['include_attendance'] ?? false);
         $remarkField = $validated['type'] === 'teacher' ? 'class_teacher_remark' : 'principal_remark';
 
         $studentIds = DB::table('students')
@@ -247,7 +253,8 @@ class RemarkController extends Controller
                 $validated['academic_year'],
                 $validated['type'],
                 $classContext,
-                $existing
+                $existing,
+                $includeAttendance
             );
 
             if (! $evidence['has_enough_data']) {
@@ -392,7 +399,8 @@ class RemarkController extends Controller
         string $academicYear,
         string $type,
         ?array $classContext = null,
-        ?ReportCardRemark $existingRemark = null
+        ?ReportCardRemark $existingRemark = null,
+        bool $includeAttendance = false
     ): array {
         $studentMeta = DB::table('students')
             ->join('users', 'students.id', '=', 'users.id')
@@ -409,13 +417,18 @@ class RemarkController extends Controller
             ->orderByDesc('g.total_score')
             ->get(['s.name as subject_name', 'g.ca1', 'g.ca2', 'g.ca3', 'g.ca4', 'g.exam_score', 'g.total_score']);
 
-        $attendance = DB::table('attendance')
-            ->where('student_id', $studentId)
-            ->selectRaw("COUNT(CASE WHEN status IN ('present', 'late') THEN 1 END) as present")
-            ->selectRaw("COUNT(CASE WHEN status = 'absent' THEN 1 END) as absent")
-            ->selectRaw("COUNT(CASE WHEN status = 'late' THEN 1 END) as late")
-            ->selectRaw('COUNT(*) as total')
-            ->first();
+        $attendance = null;
+        $attendanceTotal = 0;
+        if ($includeAttendance) {
+            $attendance = DB::table('attendance')
+                ->where('student_id', $studentId)
+                ->selectRaw("COUNT(CASE WHEN status IN ('present', 'late') THEN 1 END) as present")
+                ->selectRaw("COUNT(CASE WHEN status = 'absent' THEN 1 END) as absent")
+                ->selectRaw("COUNT(CASE WHEN status = 'late' THEN 1 END) as late")
+                ->selectRaw('COUNT(*) as total')
+                ->first();
+            $attendanceTotal = (int) ($attendance->total ?? 0);
+        }
 
         $affectiveRatings = DB::table('student_affective_eval as evaluation')
             ->join('affective_skills as skill', 'evaluation.skill_id', '=', 'skill.id')
@@ -436,7 +449,6 @@ class RemarkController extends Controller
             ->map(fn ($item) => ['area' => $item->skill_name, 'category' => 'practical skill', 'rating' => (int) $item->rating]);
 
         $behaviorAndSkills = $affectiveRatings->merge($psychomotorRatings)->values();
-        $attendanceTotal = (int) ($attendance->total ?? 0);
 
         if ($grades->isEmpty() && $attendanceTotal === 0 && $behaviorAndSkills->isEmpty()) {
             return ['student_id' => $studentId, 'has_enough_data' => false];
@@ -512,8 +524,8 @@ class RemarkController extends Controller
 
         $absentDays = (int) ($attendance->absent ?? 0);
         $lateDays = (int) ($attendance->late ?? 0);
-        $attendanceSignal = 'not_recorded';
-        if ($attendanceTotal > 0) {
+        $attendanceSignal = null;
+        if ($includeAttendance && $attendanceTotal > 0) {
             if ($absentDays === 0 && $lateDays <= 1) {
                 $attendanceSignal = 'consistent_and_punctual';
             } elseif ($absentDays >= 4 || ($attendanceTotal >= 5 && ($absentDays / $attendanceTotal) >= 0.25)) {
@@ -563,17 +575,20 @@ class RemarkController extends Controller
             'ca_vs_exam_pattern' => $caExamPattern,
             'prior_term_average' => $priorAverage,
             'term_trend' => $termTrend,
-            'attendance_signal' => $attendanceSignal,
-            'attendance_days' => [
-                'present_or_late' => (int) ($attendance->present ?? 0),
-                'absent' => $absentDays,
-                'late' => $lateDays,
-                'recorded_days' => $attendanceTotal,
-            ],
             'strong_habits' => $strongHabits,
             'habits_to_build' => $habitsToBuild,
             'angle_hint' => self::ANGLE_HINTS[$studentId % count(self::ANGLE_HINTS)],
         ];
+
+        if ($attendanceSignal !== null) {
+            $summary['attendance_signal'] = $attendanceSignal;
+            $summary['attendance_days'] = [
+                'present_or_late' => (int) ($attendance->present ?? 0),
+                'absent' => $absentDays,
+                'late' => $lateDays,
+                'recorded_days' => $attendanceTotal,
+            ];
+        }
 
         if ($type === 'principal' && $existingTeacherRemark !== '') {
             $summary['existing_teacher_remark'] = $existingTeacherRemark;
@@ -612,25 +627,26 @@ class RemarkController extends Controller
 
     private function buildRoleInstructions(string $type, bool $hasCounterpart): string
     {
-        $common = 'Write in simple, clear 2nd-level everyday English (warm words any parent or young pupil can understand; no big formal words). ';
-        $common .= 'Write 1 to 2 short natural sentences (about 18 to 28 words total). Use the student first name when given. ';
-        $common .= 'Never invent grades or traits, never compare classmates negatively, never shame the student, and never criticize a student whose scores are all strong (>= 60). ';
-        $common .= 'Follow each student\'s angle_hint so remarks do not sound alike. ';
+        $common = 'Write in polished, formal academic report-card English suitable for an official school transcript (dignified, articulate third-person tone; avoid slang, contractions, or casual exclamations). ';
+        $common .= 'Write 1 to 2 concise formal sentences (about 18 to 30 words total). Refer to the student by first name when provided. ';
+        $common .= 'Mention attendance only if attendance_signal/attendance_days appears in the evidence and adds meaningful context; otherwise omit attendance completely. ';
+        $common .= 'Never fabricate scores or traits, never compare classmates negatively, never demean the student, and never criticize a student whose scores are uniformly strong (>= 60). ';
+        $common .= 'Follow each student\'s angle_hint so remarks remain varied across the class. ';
 
         if ($type === 'teacher') {
-            $role = 'You are the Form Master (Class Teacher) writing from daily classroom observation. ';
-            $role .= 'Focus on specific classroom wins (strongest_subjects, ca_vs_exam_pattern, strong_habits, or attendance_signal) and give one concrete classroom/home tip ONLY if needs_attention_subjects, habits_to_build, or attendance issues exist. ';
+            $role = 'You are the Form Master (Class Teacher) composing an official end-of-term classroom assessment. ';
+            $role .= 'Highlight specific academic strengths (strongest_subjects, ca_vs_exam_pattern, strong_habits, and optional attendance_signal if provided) and offer one constructive academic recommendation ONLY if needs_attention_subjects, habits_to_build, or attendance concerns exist. ';
             if ($hasCounterpart) {
-                $role .= 'If existing_principal_remark is provided, keep your note focused on daily classwork/conduct so you do not echo the Principal. ';
+                $role .= 'If existing_principal_remark is provided, keep your remarks centred on classroom performance and conduct so you do not duplicate the Principal. ';
             }
 
             return $role.$common;
         }
 
-        $role = 'You are the School Principal writing an executive overview for parents. ';
-        $role .= 'Focus on the student\'s overall standing (performance_band, standing_hint, term_trend, or 3rd Term promotion/next-level readiness), character, and family encouragement—NOT a subject-by-subject breakdown. ';
+        $role = 'You are the School Principal composing a formal executive assessment for parents and guardians. ';
+        $role .= 'Address the student\'s overall academic standing (performance_band, standing_hint, term_trend, or 3rd Term promotion readiness), character, and institutional commendation or guidance—NOT a subject-by-subject breakdown. ';
         if ($hasCounterpart) {
-            $role .= 'IMPORTANT: Where existing_teacher_remark is shown, do NOT copy, rephrase, or repeat the same subject names or wording the Form Master already wrote; give a fresh leadership perspective. ';
+            $role .= 'IMPORTANT: Where existing_teacher_remark is shown, do NOT copy, paraphrase, or repeat the same subjects or wording used by the Form Master; provide a distinct leadership perspective. ';
         }
 
         return $role.$common;

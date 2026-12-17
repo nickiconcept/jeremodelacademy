@@ -14,6 +14,7 @@ export default function RemarksManager({ classId, term, session, type, generatio
   const [counterpartRemark, setCounterpartRemark] = useState('');
 
   const [currentRemark, setCurrentRemark] = useState('');
+  const [includeAttendance, setIncludeAttendance] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isBulkGenerating, setIsBulkGenerating] = useState(false);
   const [isLoadingStudent, setIsLoadingStudent] = useState(false);
@@ -105,6 +106,7 @@ export default function RemarksManager({ classId, term, session, type, generatio
         term,
         academic_year: session,
         type,
+        include_attendance: includeAttendance,
       });
       if (result.remark) {
         setCurrentRemark(result.remark[remarkField] || '');
@@ -144,6 +146,7 @@ export default function RemarksManager({ classId, term, session, type, generatio
       classAverage: report?.class_average ?? null,
       position: report?.position ?? null,
       totalStudents: report?.total_students ?? 0,
+      includeAttendance,
     });
     setCurrentRemark(draft);
     setNotify('Smart draft loaded. Review and click Save Remark to store it.');
@@ -161,6 +164,7 @@ export default function RemarksManager({ classId, term, session, type, generatio
         academic_year: session,
         type,
         overwrite,
+        include_attendance: includeAttendance,
       });
       const summary = res.summary || {};
       if (summary.last_error && summary.generated === 0) {
@@ -233,7 +237,32 @@ export default function RemarksManager({ classId, term, session, type, generatio
             </p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '20px',
+              border: '1px solid rgba(255,255,255,0.35)',
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              color: 'white',
+              fontSize: '0.82rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+              userSelect: 'none',
+            }}
+            title="When checked, recorded student attendance will also be factored into generated remarks."
+          >
+            <input
+              type="checkbox"
+              checked={includeAttendance}
+              onChange={(e) => setIncludeAttendance(e.target.checked)}
+              style={{ accentColor: '#38bdf8', cursor: 'pointer' }}
+            />
+            Include Attendance
+          </label>
           {generationMode === 'ai' && (
             <>
               <button

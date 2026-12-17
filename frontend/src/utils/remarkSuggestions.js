@@ -1,7 +1,7 @@
 /**
- * Build an evidence-based, simple-English fallback or offline draft remark
- * that keeps Form Master (daily classroom focus) distinct from Principal
- * (overall standing & leadership encouragement) and varies by student.
+ * Build a formal, evidence-based fallback or offline draft remark
+ * that keeps Form Master (classroom performance focus) distinct from Principal
+ * (overall academic standing & executive commendation) and optionally includes attendance.
  */
 export function buildSmartFallbackRemark({
   student = {},
@@ -14,6 +14,7 @@ export function buildSmartFallbackRemark({
   classAverage = null,
   position = null,
   totalStudents = 0,
+  includeAttendance = false,
 }) {
   const fullName = String(student?.full_name || '').trim();
   const firstName = fullName ? fullName.split(/\s+/)[0] : '';
@@ -42,90 +43,90 @@ export function buildSmartFallbackRemark({
     .map((b) => b.name);
   const topHabit = strongBehaviors[studentSeed % Math.max(strongBehaviors.length, 1)] || null;
 
-  const totalDays = Number(attendance?.total || 0);
-  const absentDays = Number(attendance?.absent || 0);
-  const goodAttendance = totalDays > 0 && absentDays === 0;
-  const frequentAbsences = totalDays >= 5 && absentDays / totalDays >= 0.25;
+  const totalDays = includeAttendance ? Number(attendance?.total || 0) : 0;
+  const absentDays = includeAttendance ? Number(attendance?.absent || 0) : 0;
+  const goodAttendance = includeAttendance && totalDays > 0 && absentDays === 0;
+  const frequentAbsences = includeAttendance && totalDays >= 5 && absentDays / totalDays >= 0.25;
 
-  const namePrefix = firstName ? `${firstName} ` : 'This student ';
+  const subjectPhrase = firstName || 'The student';
   const variant = studentSeed % 3;
 
   if (type === 'teacher') {
     if (computedAvg === null) {
-      return `${namePrefix}shows steady classroom promise. More regular practice in daily work will help even more next term.`;
+      return `${subjectPhrase} demonstrates encouraging classroom engagement. Consistent participation in daily academic exercises is recommended for continued advancement.`;
     }
 
     if (computedAvg >= 75) {
       if (variant === 0) {
-        return `${namePrefix}worked very hard in class, especially in ${bestSubject || 'core subjects'}${secondBest ? ` and ${secondBest}` : ''}. Keep up this bright focus!`;
+        return `${subjectPhrase} demonstrated exemplary mastery this term, particularly in ${bestSubject || 'core subjects'}${secondBest ? ` and ${secondBest}` : ''}. Sustaining this rigorous standard is encouraged.`;
       }
       if (variant === 1) {
-        return `What a strong term for ${firstName || 'this student'}, led by great marks in ${bestSubject || 'classwork'}${topHabit ? ` and strong ${topHabit.toLowerCase()}` : ''}. Keep aiming high!`;
+        return `${subjectPhrase} achieved distinguished classroom results, led by strong attainment in ${bestSubject || 'assessed subjects'}${topHabit ? ` alongside commendable ${topHabit.toLowerCase()}` : ''}.`;
       }
-      return `${namePrefix}showed great care in ${bestSubject || 'daily lessons'}${goodAttendance ? ' and came to school faithfully' : ''}. Stay curious and ready for new challenges.`;
+      return `${subjectPhrase} maintained diligent scholarship in ${bestSubject || 'daily coursework'}${goodAttendance ? ' and exemplary punctuality' : ''}. Continued intellectual curiosity is commended.`;
     }
 
     if (computedAvg >= 60) {
       if (lowestWeak) {
-        return `${namePrefix}did well in ${bestSubject || 'many subjects'} this term. With a little extra practice in ${lowestWeak}, results will be even stronger.`;
+        return `${subjectPhrase} performed commendably in ${bestSubject || 'several subjects'} this term. Structured revision in ${lowestWeak} is advised to strengthen overall attainment.`;
       }
       if (variant === 0) {
-        return `${namePrefix}gave a steady effort in class${bestSubject ? `, shining in ${bestSubject}` : ''}. Keep reading daily to push into the top tier.`;
+        return `${subjectPhrase} exhibited consistent classroom diligence${bestSubject ? `, notably in ${bestSubject}` : ''}. Sustained independent study will support distinction-level performance.`;
       }
-      return `${namePrefix}had a good term${topHabit ? ` and showed strong ${topHabit.toLowerCase()}` : ''}. Staying focused on every topic will bring higher scores.`;
+      return `${subjectPhrase} recorded a creditable academic term${topHabit ? ` complemented by commendable ${topHabit.toLowerCase()}` : ''}. Greater depth across all subjects is encouraged.`;
     }
 
     if (computedAvg >= 50) {
       if (lowestWeak) {
-        return `${namePrefix}showed real potential${bestSubject ? ` in ${bestSubject}` : ''}. Spending more study time on ${lowestWeak} will make next term much stronger.`;
+        return `${subjectPhrase} demonstrated capability in ${bestSubject || 'classroom assessments'}. Dedicated practice in ${lowestWeak} is advised to secure stronger future results.`;
       }
-      return `${namePrefix}tried well in classwork this term. More daily practice at home and asking questions in class will boost results.`;
+      return `${subjectPhrase} showed satisfactory effort in classroom activities this term. More consistent revision and active lesson participation are recommended.`;
     }
 
     if (frequentAbsences) {
-      return `${namePrefix}missed several school days, which affected class scores. Attending school daily and practicing ${lowestWeak || 'core lessons'} will help next term.`;
+      return `${subjectPhrase} recorded frequent absences that affected academic continuity. Regular attendance alongside focused revision in ${lowestWeak || 'core subjects'} is strongly advised.`;
     }
-    return `${namePrefix}needs closer guidance with ${lowestWeak || 'daily classwork'} and regular home revision. Step-by-step practice next term will bring steady growth.`;
+    return `${subjectPhrase} requires closer academic supervision in ${lowestWeak || 'foundational coursework'} and regular supervised study at home to improve next term.`;
   }
 
-  // Principal voice: executive, overall standing & next-term/promotion encouragement (no subject listing).
+  // Principal voice: formal executive assessment (overall standing, promotion readiness & character).
   const isThirdTerm = String(term || '').toLowerCase().includes('3rd');
   const posNum = Number(position || 0);
   const classAvgNum = classAverage !== null && classAverage !== undefined ? Number(classAverage) : null;
 
   if (computedAvg === null) {
-    return `${namePrefix}is encouraged to stay focused and committed to both character and learning in the coming term.`;
+    return `${subjectPhrase} is encouraged to uphold strong discipline and dedicated scholarship throughout the upcoming academic term.`;
   }
 
   if (computedAvg >= 75) {
     if (posNum > 0 && posNum <= 3 && totalStudents >= 3) {
       return variant === 0
-        ? `An impressive term overall, ranking top ${posNum} in class. We are proud of ${firstName || 'your'} hard work and good example.`
-        : `Warm congratulations to ${firstName || 'this student'} on finishing top ${posNum}. Keep up this high standard${isThirdTerm ? ' as you move up!' : ' next term!'}`;
+        ? `An exceptional term overall, attaining position ${posNum} in class. ${subjectPhrase} is commended for exemplary conduct and academic distinction.`
+        : `Warm commendation to ${firstName || 'the student'} on securing a top-${posNum} class standing. Maintaining this standard${isThirdTerm ? ' upon advancement' : ' next term'} is anticipated.`;
     }
     return variant === 1
-      ? `${namePrefix}achieved an excellent overall standing this term. Keep this fine discipline and pride in learning${isThirdTerm ? ' into the next class.' : '.'}`
-      : `An outstanding overall result from ${firstName || 'this student'}. Your steady attitude and high standards make the school proud.`;
+      ? `${subjectPhrase} attained an outstanding overall standing this term. This exemplary commitment to scholarship and character is commended${isThirdTerm ? ' ahead of the new session.' : '.'}`
+      : `A distinguished overall performance from ${firstName || 'the student'} this term. Such consistent diligence brings credit to both family and school.`;
   }
 
   if (computedAvg >= 60) {
     if (classAvgNum && computedAvg >= classAvgNum + 5) {
-      return `${namePrefix}performed solidly above the class average this term. Keep building on this strong foundation for even bigger success.`;
+      return `${subjectPhrase} performed appreciably above the class average this term. Continued dedication is encouraged to attain top academic honours.`;
     }
     return variant === 0
-      ? `A commendable overall result this term. With steady commitment${isThirdTerm ? ' ahead of the new session' : ''}, ${firstName || 'the student'} can reach the very top.`
-      : `${namePrefix}maintained a pleasing overall record and good conduct. Keep working steadily toward even higher excellence.`;
+      ? `A commendable overall academic record this term. With sustained focus${isThirdTerm ? ' into the next class level' : ''}, ${firstName || 'the student'} is poised for higher distinction.`
+      : `${subjectPhrase} maintained a creditable overall standing and praiseworthy comportment. Further academic refinement next term is encouraged.`;
   }
 
   if (computedAvg >= 50) {
     return variant === 0
-      ? `${namePrefix}delivered a satisfactory overall performance. Closer home support and daily reading will unlock higher results next term.`
-      : `A steady effort overall from ${firstName || 'this student'}. Stay focused and disciplined to achieve an even stronger result${isThirdTerm ? ' in the next level.' : ' next term.'}`;
+      ? `${subjectPhrase} achieved a satisfactory overall standing. Reinforced home study routines will support greater academic progress next term.`
+      : `A steady overall performance from ${firstName || 'the student'} this term. Greater consistency and discipline are advised${isThirdTerm ? ' ahead of the next session.' : ' for the coming term.'}`;
   }
 
   if (computedAvg >= 40) {
-    return `${namePrefix}made a fair pass overall, though there is clear room to grow. Stronger study habits at home will build confidence next term.`;
+    return `${subjectPhrase} secured a modest pass overall, with clear potential for advancement. Structured parental supervision and consistent revision are advised next term.`;
   }
 
-  return `${namePrefix}needs close parent and school partnership to strengthen overall foundation. Consistent daily study and support will help build a better term ahead.`;
+  return `${subjectPhrase} requires strengthened collaboration between parents and the school to fortify academic foundations. Consistent daily study is strongly recommended next term.`;
 }
