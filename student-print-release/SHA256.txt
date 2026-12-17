@@ -1,10 +1,12 @@
 ﻿
 
-Hash : 7C449AFF0B57C2B8C622DA219DE6E35C0199221554857E2B522A058210489946
-Path : C:\Users\DELL\Desktop\JMA PRINT\student-print-release\student-print-backend.zip
+Algorithm : SHA256
+Hash      : 6926EC08AD5385E2A3ED404DF8290D7F8773AB8654F54952F636BCD094D1CE9F
+Path      : C:\Users\DELL\Desktop\JMA PRINT\student-print-release\student-print-backend.zip
 
-Hash : 38B755C71A39FF5A4756125A3F2D09FAFA5B02195839ED970FE359F8AE19664A
-Path : C:\Users\DELL\Desktop\JMA PRINT\student-print-release\student-print-frontend.zip
+Algorithm : SHA256
+Hash      : 2EA589AE06D0199BD8CA9B9F67E8584C235191E73A261CDEBAD2E0D20B2B09FC
+Path      : C:\Users\DELL\Desktop\JMA PRINT\student-print-release\student-print-frontend.zip
 
 
 

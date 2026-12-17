@@ -140,7 +140,7 @@ class TeacherController extends Controller
                 )
                 ->get();
 
-            $formClass = DB::table('classes')->where('form_master_id', $userId)->select('id', 'name')->first();
+            $formClass = DB::table('classes')->where('form_master_id', $userId)->select('id', 'name', 'tier')->first();
 
             return response()->json([
                 'subjects' => $classes,

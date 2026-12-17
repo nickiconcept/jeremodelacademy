@@ -416,7 +416,10 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
     if (!assignments.formClass) return;
       try {
         // 1. Fetch Skills
-        const fetchedSkills = await api.getSkills(assignments.formClass.tier);
+        const derivedTier = assignments.formClass.tier
+          || (/^(jss|sss)/i.test(assignments.formClass.name || '') ? 'jss'
+            : (/^(nursery|primary)/i.test(assignments.formClass.name || '') ? 'primary' : undefined));
+        const fetchedSkills = await api.getSkills(derivedTier);
         setSkillsList(fetchedSkills);
 
       // 2. Fetch Rated/Unrated Students
@@ -1511,11 +1514,13 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
 
               <form onSubmit={handleSaveSkillEvaluation}>
                 <div className="behavioral-evaluation__skills" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-                  {skillsList.map(skill => (
-                    <div key={skill.id} className="behavioral-evaluation__skill" style={{ border: '1px solid var(--border-color)', padding: '12px', borderRadius: '6px', backgroundColor: '#f8fafc' }}>
+                  {skillsList.map(skill => {
+                    const isAffective = (skill.category || '').toLowerCase() === 'affective';
+                    return (
+                    <div key={`${skill.category}-${skill.id}`} className="behavioral-evaluation__skill" style={{ border: '1px solid var(--border-color)', padding: '12px', borderRadius: '6px', backgroundColor: 'var(--bg-secondary)' }}>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '10px' }}>
                         {skill.name} 
-                        <span className="badge" style={{ float: 'right', fontSize: '0.7rem', backgroundColor: skill.category === 'AFFECTIVE' ? '#e0f2fe' : '#fef3c7', color: skill.category === 'AFFECTIVE' ? '#075985' : '#92400e' }}>{skill.category}</span>
+                        <span className="badge" style={{ float: 'right', fontSize: '0.7rem', textTransform: 'uppercase', backgroundColor: isAffective ? '#e0f2fe' : '#fef3c7', color: isAffective ? '#075985' : '#92400e' }}>{skill.category}</span>
                       </label>
                       <div className="behavioral-evaluation__ratings" style={{ display: 'flex', justifyContent: 'space-between', padding: '0 10px' }}>
                         {[1, 2, 3, 4, 5].map(rating => (
@@ -1533,7 +1538,8 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
                         ))}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 
                 {skillsList.length === 0 && <p style={{ color: 'var(--danger)', marginTop: '10px' }}>No skills configured by admin yet.</p>}

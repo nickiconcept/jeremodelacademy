@@ -388,7 +388,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [classPage, setClassPage] = useState(1);
   const [classPageSize, setClassPageSize] = useState(20);
   const [skills, setSkills] = useState([]);
-  const [skillForm, setSkillForm] = useState({ name: '', category: 'affective', target_section: 'secondary' });
+  const [skillForm, setSkillForm] = useState({ name: '', category: 'affective', target_section: 'all' });
 
   // Registration form states
   const [showStudentModal, setShowStudentModal] = useState(false);
@@ -418,7 +418,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [showFeeModal, setShowFeeModal] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
   const [showEditSkillModal, setShowEditSkillModal] = useState(false);
-  const [skillEditForm, setSkillEditForm] = useState({ id: '', name: '', category: 'affective', target_section: 'secondary' });
+  const [skillEditForm, setSkillEditForm] = useState({ id: '', name: '', category: 'affective', original_category: 'affective', target_section: 'all' });
   const [showBulkPrintModal, setShowBulkPrintModal] = useState(false);
   const [showPrintPinsModal, setShowPrintPinsModal] = useState(false);
 
@@ -1279,7 +1279,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
     try {
       await api.addSkill(skillForm);
       setNotify('Skill added successfully!');
-      setSkillForm({ name: '', category: 'affective', target_section: 'secondary' });
+      setSkillForm({ name: '', category: 'affective', target_section: 'all' });
       loadAllData();
     } catch (err) {
       setErrorMsg(err.message);
@@ -5267,9 +5267,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     value={skillEditForm.target_section}
                     onChange={(e) => setSkillEditForm({ ...skillEditForm, target_section: e.target.value })}
                   >
+                    <option value="all">Both Sections (All Classes)</option>
                     <option value="secondary">Secondary Section (JSS / SSS)</option>
                     <option value="primary">Primary Section (Nursery / Primary)</option>
-                    <option value="all">Both Sections (All Classes)</option>
                   </select>
                 </div>
                 <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Update Skill</button>

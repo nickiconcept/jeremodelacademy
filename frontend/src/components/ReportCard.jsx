@@ -7,7 +7,11 @@ import ModalPortal from './ModalPortal';
 export default function ReportCard({ data, settings, onClose, closeLabel, isBulk = false, autoDownload = false, allowAiGeneration = false }) {
   const { student = {}, grades = [], attendance, term, academic_year, position, total_students, class_average, behavioral } = data || {};
 
-  const isSecondary = (student.tier || '').toLowerCase() === 'jss' || (student.tier || '').toLowerCase() === 'sss';
+  const classTier = (student?.tier || '').trim().toLowerCase();
+  const classNameLower = (student?.class_name || '').trim().toLowerCase();
+  const isNursery = classTier.includes('nursery') || classNameLower.includes('nursery');
+  const isPrimary = !isNursery && (classTier.includes('primary') || classNameLower.includes('primary'));
+  const isSecondary = classTier === 'jss' || classTier === 'sss' || classTier.includes('secondary') || (!isNursery && !isPrimary && (classNameLower.includes('jss') || classNameLower.includes('sss') || !classTier));
   const behaviorMainHeading = isSecondary 
     ? "Character Development & Skills Evaluation (Rating Scale 1 to 5)"
     : "Affective & Psychomotor Evaluation (Rating Scale 1 to 5)";
@@ -101,10 +105,16 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
   if (!data) return null;
 
   const is3rdTerm = term === '3rd Term';
-  const classTier = (student?.tier || 'jss').toLowerCase();
-  const classNameLower = (student?.class_name || '').toLowerCase();
-  const isNursery = classTier.includes('nursery') || classNameLower.includes('nursery');
-  const isPrimary = !isNursery && (classTier.includes('primary') || classNameLower.includes('primary'));
+  const expectedBehavioralSection = isSecondary ? 'secondary' : 'primary';
+  const getDynamicSkills = (category) => (
+    Array.isArray(behavioral)
+      ? behavioral.filter((b) => {
+          const cat = (b?.category || '').trim().toLowerCase();
+          const sec = (b?.target_section || '').trim().toLowerCase();
+          return cat === category && (!sec || sec === 'all' || sec === 'both' || sec === expectedBehavioralSection);
+        })
+      : []
+  );
   const resultBadgeLabel = isNursery ? 'Nursery Result' : isPrimary ? 'Primary Result' : 'Secondary Result';
 
   // Term Grand Total
@@ -388,13 +398,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
 
             <div className="m-behavior-grid" style={{ gridTemplateColumns: isSecondary ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)' }}>
               {(() => {
-                const expectedSection = isSecondary ? 'secondary' : 'primary';
-                const affectiveSkills = Array.isArray(behavioral)
-                  ? behavioral.filter(b => 
-                      (b.category || '').toLowerCase() === 'affective' &&
-                      (!b.target_section || b.target_section.toLowerCase() === 'all' || b.target_section.toLowerCase() === expectedSection)
-                    )
-                  : [];
+                const affectiveSkills = getDynamicSkills('affective');
 
                 const hasDynamicSkills = Array.isArray(behavioral) && behavioral.length > 0;
                 const displayList = hasDynamicSkills
@@ -456,13 +460,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
               })()}
 
               {(() => {
-                const expectedSection = isSecondary ? 'secondary' : 'primary';
-                const psychomotorSkills = Array.isArray(behavioral)
-                  ? behavioral.filter(b => 
-                      (b.category || '').toLowerCase() === 'psychomotor' &&
-                      (!b.target_section || b.target_section.toLowerCase() === 'all' || b.target_section.toLowerCase() === expectedSection)
-                    )
-                  : [];
+                const psychomotorSkills = getDynamicSkills('psychomotor');
 
                 const hasDynamicSkills = Array.isArray(behavioral) && behavioral.length > 0;
                 const displayList = hasDynamicSkills
