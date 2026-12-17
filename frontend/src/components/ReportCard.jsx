@@ -2,6 +2,7 @@ import React, { useCallback, useState, useEffect } from 'react';
 import { ArrowLeft, Award, Download } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 import api from '../utils/api';
+import { buildSmartFallbackRemark } from '../utils/remarkSuggestions';
 import ModalPortal from './ModalPortal';
 
 export default function ReportCard({ data, settings, onClose, closeLabel, isBulk = false, autoDownload = false, allowAiGeneration = false }) {
@@ -511,9 +512,19 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
                 {isGeneratingAi ? (
                   <span style={{ color: '#0ea5e9', fontStyle: 'italic' }}>Generating AI Remark...</span>
                 ) : (
-                  localRemarks?.class_teacher_remark || (parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage) >= 50 
-                    ? 'A very good result. Keep it up.' 
-                    : 'You need to work harder next term.')
+                  localRemarks?.class_teacher_remark ||
+                  buildSmartFallbackRemark({
+                    student,
+                    grades,
+                    attendance,
+                    behavioral,
+                    type: 'teacher',
+                    average: parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage),
+                    term,
+                    classAverage: class_average,
+                    position,
+                    totalStudents: total_students,
+                  })
                 )}
               </div>
               <div className="m-sign-box" style={{ minWidth: '160px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-end' }}>
@@ -532,9 +543,19 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
                 {isGeneratingAi ? (
                   <span style={{ color: '#0ea5e9', fontStyle: 'italic' }}>Generating AI Remark...</span>
                 ) : (
-                  localRemarks?.principal_remark || (parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage) >= 40
-                    ? 'Good performance. Keep up the hard work in the coming session.'
-                    : 'Fair result. Parent guidance is recommended.')
+                  localRemarks?.principal_remark ||
+                  buildSmartFallbackRemark({
+                    student,
+                    grades,
+                    attendance,
+                    behavioral,
+                    type: 'principal',
+                    average: parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage),
+                    term,
+                    classAverage: class_average,
+                    position,
+                    totalStudents: total_students,
+                  })
                 )}
               </div>
               <div className="m-sign-box" style={{ minWidth: '160px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-end' }}>

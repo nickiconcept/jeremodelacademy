@@ -139,6 +139,7 @@ Route::group(['middleware' => ['auth:api', 'password.changed', 'throttle:60,1']]
     Route::post('/results/unpublish', [ResultPublicationController::class, 'unpublish']);
 
     // Remarks
+    Route::get('/remarks/class/{classId}', [RemarkController::class, 'getClassRemarks']);
     Route::get('/remarks/{studentId}', [RemarkController::class, 'getRemark']);
     Route::post('/remarks/save', [RemarkController::class, 'saveRemark']);
     Route::post('/remarks/generate-ai', [RemarkController::class, 'generateAIRemark']);

@@ -13,8 +13,18 @@ class RemarkController extends Controller
 {
     private const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
+    private const BATCH_CHUNK_SIZE = 8;
+
+    private const ANGLE_HINTS = [
+        'Lead with the student\'s clearest academic win, then connect it to a practical daily habit.',
+        'Open with how steady effort or term progress shows in their work, then offer warm encouragement.',
+        'Highlight classroom conduct, skills, or attendance alongside overall academic standing.',
+        'Start directly with the student\'s first name and focus on confidence plus one helpful next step.',
+        'Open with balanced recognition of their strengths before giving a forward-looking closing note.',
+    ];
+
     /**
-     * Get remarks for a student for a specific term and year
+     * Get remarks for a student for a specific term and year.
      */
     public function getRemark($student_id, Request $request)
     {
@@ -38,6 +48,40 @@ class RemarkController extends Controller
             ->first();
 
         return response()->json($remark);
+    }
+
+    /**
+     * Get saved remarks for every student in a class for status badges & counterpart context.
+     */
+    public function getClassRemarks($classId, Request $request)
+    {
+        $user = $this->authenticatedUser();
+        abort_unless(
+            $user && (
+                $user->role === 'admin'
+                || ($user->role === 'teacher' && $this->teacherIsFormMaster((int) $classId))
+            ),
+            403
+        );
+
+        $term = $request->query('term');
+        $academic_year = $request->query('year');
+
+        $studentIds = DB::table('students')
+            ->where('class_id', $classId)
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return response()->json((object) []);
+        }
+
+        $remarks = ReportCardRemark::whereIn('student_id', $studentIds)
+            ->where('term', $term)
+            ->where('academic_year', $academic_year)
+            ->get()
+            ->keyBy('student_id');
+
+        return response()->json((object) $remarks->all());
     }
 
     /**
@@ -103,27 +147,42 @@ class RemarkController extends Controller
             return $configError;
         }
 
-        $result = $this->generateRemarkForStudent(
+        $classContext = $classId ? $this->buildClassMetrics((int) $classId, $validated['term'], $validated['academic_year']) : null;
+        $evidence = $this->buildStudentEvidence(
             (int) $validated['student_id'],
             $validated['term'],
             $validated['academic_year'],
             $validated['type'],
-            $apiKey,
-            $model
+            $classContext
         );
 
+        if (! $evidence['has_enough_data']) {
+            return response()->json([
+                'message' => 'There is not enough recorded student performance to generate a remark.',
+            ], 422);
+        }
+
+        $result = $this->requestSingleGeminiRemark($evidence, $validated['type'], $apiKey, $model);
         if ($result['status'] !== 'generated') {
             return response()->json(['message' => $result['message']], $result['http_status'] ?? 502);
         }
 
+        $remark = $this->persistGeneratedRemark(
+            (int) $validated['student_id'],
+            $validated['term'],
+            $validated['academic_year'],
+            $validated['type'],
+            $result['text']
+        );
+
         return response()->json([
             'message' => 'Remark generated successfully',
-            'remark' => $result['remark'],
+            'remark' => $remark,
         ]);
     }
 
     /**
-     * Generate missing AI remarks for all active students in a class.
+     * Generate missing AI remarks for all active students in a class using chunked batches for variety & speed.
      */
     public function generateBulkAIRemarks(Request $request)
     {
@@ -145,14 +204,15 @@ class RemarkController extends Controller
         }
 
         if (function_exists('set_time_limit')) {
-            @set_time_limit(120);
+            @set_time_limit(180);
         }
 
+        $classId = (int) $validated['class_id'];
         $overwrite = (bool) ($validated['overwrite'] ?? false);
         $remarkField = $validated['type'] === 'teacher' ? 'class_teacher_remark' : 'principal_remark';
 
         $studentIds = DB::table('students')
-            ->where('class_id', $validated['class_id'])
+            ->where('class_id', $classId)
             ->where('status', 'active')
             ->orderBy('id')
             ->pluck('id');
@@ -163,12 +223,15 @@ class RemarkController extends Controller
             ->get()
             ->keyBy('student_id');
 
+        $classContext = $this->buildClassMetrics($classId, $validated['term'], $validated['academic_year']);
+
         $generated = 0;
         $skipped = 0;
         $insufficientData = 0;
         $failed = 0;
         $lastError = null;
         $remarksByStudent = [];
+        $pendingEvidence = [];
 
         foreach ($studentIds as $studentId) {
             $existing = $existingRemarks->get($studentId);
@@ -178,26 +241,68 @@ class RemarkController extends Controller
                 continue;
             }
 
-            $result = $this->generateRemarkForStudent(
+            $evidence = $this->buildStudentEvidence(
                 (int) $studentId,
                 $validated['term'],
                 $validated['academic_year'],
                 $validated['type'],
-                $apiKey,
-                $model
+                $classContext,
+                $existing
             );
 
-            if ($result['status'] === 'generated') {
-                $generated++;
-                $remarksByStudent[(string) $studentId] = $result['remark'];
-            } elseif ($result['status'] === 'insufficient_data') {
+            if (! $evidence['has_enough_data']) {
                 $insufficientData++;
-            } else {
-                $failed++;
-                $lastError = $result['message'];
-                if (! empty($result['stop_batch'])) {
-                    break;
+                continue;
+            }
+
+            $pendingEvidence[] = $evidence;
+        }
+
+        $abortBatch = false;
+        foreach (array_chunk($pendingEvidence, self::BATCH_CHUNK_SIZE) as $chunk) {
+            if ($abortBatch) {
+                break;
+            }
+
+            $batchResult = count($chunk) > 1
+                ? $this->requestBatchGeminiRemarks($chunk, $validated['type'], $apiKey, $model)
+                : ['status' => 'fallback', 'remarks' => []];
+
+            if ($batchResult['status'] === 'fatal_error') {
+                $failed += count($chunk);
+                $lastError = $batchResult['message'];
+                break;
+            }
+
+            $batchTexts = $batchResult['remarks'] ?? [];
+            foreach ($chunk as $evidence) {
+                $sid = (string) $evidence['student_id'];
+                $text = trim((string) ($batchTexts[$sid] ?? ''));
+
+                if ($text === '') {
+                    $singleResult = $this->requestSingleGeminiRemark($evidence, $validated['type'], $apiKey, $model);
+                    if ($singleResult['status'] === 'generated') {
+                        $text = $singleResult['text'];
+                    } else {
+                        $failed++;
+                        $lastError = $singleResult['message'];
+                        if (! empty($singleResult['stop_batch'])) {
+                            $abortBatch = true;
+                            break;
+                        }
+                        continue;
+                    }
                 }
+
+                $savedRemark = $this->persistGeneratedRemark(
+                    (int) $evidence['student_id'],
+                    $validated['term'],
+                    $validated['academic_year'],
+                    $validated['type'],
+                    $text
+                );
+                $generated++;
+                $remarksByStudent[$sid] = $savedRemark;
             }
         }
 
@@ -235,19 +340,65 @@ class RemarkController extends Controller
         return [null, $apiKey, $model];
     }
 
-    private function generateRemarkForStudent(
+    /**
+     * Compute active class average and student positions once per class request.
+     */
+    private function buildClassMetrics(int $classId, string $term, string $academicYear): array
+    {
+        $studentIds = DB::table('students')
+            ->where('class_id', $classId)
+            ->where('status', 'active')
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return ['class_size' => 0, 'class_average' => null, 'positions' => []];
+        }
+
+        $rows = DB::table('grades')
+            ->whereIn('student_id', $studentIds)
+            ->where('term', $term)
+            ->where('academic_year', $academicYear)
+            ->selectRaw('student_id, AVG(total_score) as avg_score')
+            ->groupBy('student_id')
+            ->get();
+
+        $ranked = $rows
+            ->filter(fn ($row) => (float) $row->avg_score > 0)
+            ->sortByDesc('avg_score')
+            ->values();
+
+        $positions = [];
+        foreach ($ranked as $idx => $row) {
+            $positions[(int) $row->student_id] = $idx + 1;
+        }
+
+        $classAverage = $ranked->isNotEmpty()
+            ? round((float) $ranked->avg('avg_score'), 1)
+            : null;
+
+        return [
+            'class_size' => $studentIds->count(),
+            'class_average' => $classAverage,
+            'positions' => $positions,
+        ];
+    }
+
+    /**
+     * Build rich, bias-free performance and conduct context for one student.
+     */
+    private function buildStudentEvidence(
         int $studentId,
         string $term,
         string $academicYear,
         string $type,
-        string $apiKey,
-        string $model
+        ?array $classContext = null,
+        ?ReportCardRemark $existingRemark = null
     ): array {
         $studentMeta = DB::table('students')
             ->join('users', 'students.id', '=', 'users.id')
             ->leftJoin('classes', 'students.class_id', '=', 'classes.id')
             ->where('students.id', $studentId)
-            ->select('users.full_name', 'classes.name as class_name')
+            ->select('users.full_name', 'classes.name as class_name', 'classes.tier as class_tier')
             ->first();
 
         $grades = DB::table('grades as g')
@@ -256,7 +407,7 @@ class RemarkController extends Controller
             ->where('g.term', $term)
             ->where('g.academic_year', $academicYear)
             ->orderByDesc('g.total_score')
-            ->get(['s.name as subject_name', 'g.total_score']);
+            ->get(['s.name as subject_name', 'g.ca1', 'g.ca2', 'g.ca3', 'g.ca4', 'g.exam_score', 'g.total_score']);
 
         $attendance = DB::table('attendance')
             ->where('student_id', $studentId)
@@ -285,47 +436,213 @@ class RemarkController extends Controller
             ->map(fn ($item) => ['area' => $item->skill_name, 'category' => 'practical skill', 'rating' => (int) $item->rating]);
 
         $behaviorAndSkills = $affectiveRatings->merge($psychomotorRatings)->values();
+        $attendanceTotal = (int) ($attendance->total ?? 0);
 
-        if ($grades->isEmpty() && (int) ($attendance->total ?? 0) === 0 && $behaviorAndSkills->isEmpty()) {
-            return [
-                'status' => 'insufficient_data',
-                'http_status' => 422,
-                'message' => 'There is not enough recorded student performance to generate a remark.',
-            ];
+        if ($grades->isEmpty() && $attendanceTotal === 0 && $behaviorAndSkills->isEmpty()) {
+            return ['student_id' => $studentId, 'has_enough_data' => false];
         }
 
         $fullName = trim((string) ($studentMeta->full_name ?? ''));
         $firstName = $fullName !== '' ? explode(' ', $fullName)[0] : null;
-        $topSubject = $grades->first();
-        $lowestSubject = $grades->last();
+        $termAverage = $grades->isEmpty() ? null : round((float) $grades->avg('total_score'), 1);
 
-        $performanceSummary = [
+        $strongestSubjects = $grades
+            ->filter(fn ($grade) => (float) $grade->total_score >= 60)
+            ->take(2)
+            ->map(fn ($grade) => ['name' => $grade->subject_name, 'score' => round((float) $grade->total_score, 1)])
+            ->values();
+        if ($strongestSubjects->isEmpty() && $grades->isNotEmpty()) {
+            $best = $grades->first();
+            $strongestSubjects = collect([['name' => $best->subject_name, 'score' => round((float) $best->total_score, 1)]]);
+        }
+
+        $needsAttentionSubjects = $grades
+            ->filter(fn ($grade) => (float) $grade->total_score < 60)
+            ->sortBy('total_score')
+            ->take(2)
+            ->map(fn ($grade) => ['name' => $grade->subject_name, 'score' => round((float) $grade->total_score, 1)])
+            ->values();
+
+        // Analyze CA (40) vs Exam (60) balance across scored subjects.
+        $caExamPattern = null;
+        if ($grades->isNotEmpty()) {
+            $subjectCount = $grades->count();
+            $caTotal = $grades->sum(fn ($g) => (float) $g->ca1 + (float) $g->ca2 + (float) $g->ca3 + (float) $g->ca4);
+            $examTotal = $grades->sum(fn ($g) => (float) $g->exam_score);
+            $caPct = ($caTotal / (40 * $subjectCount)) * 100;
+            $examPct = ($examTotal / (60 * $subjectCount)) * 100;
+            if ($caPct >= 60 && $examPct < 50) {
+                $caExamPattern = 'strong_classwork_lower_exam';
+            } elseif ($examPct >= 60 && $caPct < 50) {
+                $caExamPattern = 'strong_exam_missed_classwork';
+            } elseif ($caTotal > 0 && $examTotal > 0 && abs($caPct - $examPct) <= 12) {
+                $caExamPattern = 'balanced_classwork_and_exam';
+            }
+        }
+
+        // Compute multi-term progression within the same academic year when available.
+        $priorAverage = null;
+        $termTrend = null;
+        if ($termAverage !== null && in_array($term, ['2nd Term', '3rd Term'], true)) {
+            $priorTerms = $term === '2nd Term' ? ['1st Term'] : ['1st Term', '2nd Term'];
+            $priorAvgRaw = DB::table('grades')
+                ->where('student_id', $studentId)
+                ->where('academic_year', $academicYear)
+                ->whereIn('term', $priorTerms)
+                ->avg('total_score');
+            if ($priorAvgRaw !== null) {
+                $priorAverage = round((float) $priorAvgRaw, 1);
+                $diff = $termAverage - $priorAverage;
+                $termTrend = $diff >= 3.0 ? 'improved' : ($diff <= -3.0 ? 'dipped' : 'steady');
+            }
+        }
+
+        $strongHabits = $behaviorAndSkills
+            ->filter(fn ($item) => $item['rating'] >= 4)
+            ->sortByDesc('rating')
+            ->take(4)
+            ->pluck('area')
+            ->values();
+        $habitsToBuild = $behaviorAndSkills
+            ->filter(fn ($item) => $item['rating'] <= 2)
+            ->sortBy('rating')
+            ->take(3)
+            ->pluck('area')
+            ->values();
+
+        $absentDays = (int) ($attendance->absent ?? 0);
+        $lateDays = (int) ($attendance->late ?? 0);
+        $attendanceSignal = 'not_recorded';
+        if ($attendanceTotal > 0) {
+            if ($absentDays === 0 && $lateDays <= 1) {
+                $attendanceSignal = 'consistent_and_punctual';
+            } elseif ($absentDays >= 4 || ($attendanceTotal >= 5 && ($absentDays / $attendanceTotal) >= 0.25)) {
+                $attendanceSignal = 'frequent_absences';
+            } elseif ($lateDays >= 3) {
+                $attendanceSignal = 'needs_better_punctuality';
+            } else {
+                $attendanceSignal = 'satisfactory';
+            }
+        }
+
+        $position = $classContext['positions'][$studentId] ?? null;
+        $classSize = $classContext['class_size'] ?? 0;
+        $classAverage = $classContext['class_average'] ?? null;
+        $standingHint = null;
+        if ($position !== null && $position <= 3 && $classSize >= 3) {
+            $standingHint = "Top {$position} in class of {$classSize}";
+        } elseif ($termAverage !== null && $classAverage !== null && $termAverage >= ($classAverage + 5)) {
+            $standingHint = 'Clearly above class average';
+        } elseif ($termAverage !== null && $termAverage < 40) {
+            $standingHint = 'Needs extra support at school and home';
+        }
+
+        $remarkRow = $existingRemark ?: ReportCardRemark::where('student_id', $studentId)
+            ->where('term', $term)
+            ->where('academic_year', $academicYear)
+            ->first();
+
+        $existingTeacherRemark = $remarkRow ? trim((string) $remarkRow->class_teacher_remark) : '';
+        $existingPrincipalRemark = $remarkRow ? trim((string) $remarkRow->principal_remark) : '';
+
+        $summary = [
+            'student_id' => $studentId,
             'student_first_name' => $firstName,
             'class_name' => $studentMeta->class_name ?? null,
+            'class_tier' => $studentMeta->class_tier ?? null,
             'term' => $term,
             'academic_year' => $academicYear,
-            'subjects' => $grades->map(fn ($grade) => [
-                'name' => $grade->subject_name,
-                'score' => round((float) $grade->total_score, 1),
-            ])->values(),
-            'strongest_subject' => $topSubject ? ['name' => $topSubject->subject_name, 'score' => round((float) $topSubject->total_score, 1)] : null,
-            'lowest_subject' => ($lowestSubject && $grades->count() > 1) ? ['name' => $lowestSubject->subject_name, 'score' => round((float) $lowestSubject->total_score, 1)] : null,
-            'term_average' => $grades->isEmpty() ? null : round((float) $grades->avg('total_score'), 1),
-            'attendance' => [
+            'performance_band' => $this->resolvePerformanceBand($termAverage),
+            'term_average' => $termAverage,
+            'class_average' => $classAverage,
+            'standing_hint' => $standingHint,
+            'subjects_passed' => $grades->filter(fn ($g) => (float) $g->total_score >= 40)->count(),
+            'subjects_count' => $grades->count(),
+            'strongest_subjects' => $strongestSubjects,
+            'needs_attention_subjects' => $needsAttentionSubjects,
+            'ca_vs_exam_pattern' => $caExamPattern,
+            'prior_term_average' => $priorAverage,
+            'term_trend' => $termTrend,
+            'attendance_signal' => $attendanceSignal,
+            'attendance_days' => [
                 'present_or_late' => (int) ($attendance->present ?? 0),
-                'absent' => (int) ($attendance->absent ?? 0),
-                'late' => (int) ($attendance->late ?? 0),
-                'recorded_days' => (int) ($attendance->total ?? 0),
+                'absent' => $absentDays,
+                'late' => $lateDays,
+                'recorded_days' => $attendanceTotal,
             ],
-            'behavior_and_skills' => $behaviorAndSkills,
+            'strong_habits' => $strongHabits,
+            'habits_to_build' => $habitsToBuild,
+            'angle_hint' => self::ANGLE_HINTS[$studentId % count(self::ANGLE_HINTS)],
         ];
 
-        $remarkRole = $type === 'teacher' ? 'Form Master' : 'Principal';
-        $prompt = 'Write one very short, natural report-card remark for the '.$remarkRole.' in 1 simple sentence (at most 18 words). ';
-        $prompt .= 'Use simple, clear 2nd-level English (easy everyday words that any parent or young student can understand; avoid hard or formal words). ';
-        $prompt .= 'Use the student first name when given, mention one real strength from the evidence, and add one simple next step if needed. ';
-        $prompt .= 'Avoid generic fillers like "Keep it up" alone. Do not invent facts, compare classmates, or shame the student. Return only the remark text. Evidence: ';
-        $prompt .= json_encode($performanceSummary, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($type === 'principal' && $existingTeacherRemark !== '') {
+            $summary['existing_teacher_remark'] = $existingTeacherRemark;
+        }
+        if ($type === 'teacher' && $existingPrincipalRemark !== '') {
+            $summary['existing_principal_remark'] = $existingPrincipalRemark;
+        }
+
+        return [
+            'student_id' => $studentId,
+            'has_enough_data' => true,
+            'summary' => $summary,
+        ];
+    }
+
+    private function resolvePerformanceBand(?float $average): ?string
+    {
+        if ($average === null) {
+            return null;
+        }
+        if ($average >= 75) {
+            return 'Excellent';
+        }
+        if ($average >= 60) {
+            return 'Very Good';
+        }
+        if ($average >= 50) {
+            return 'Good';
+        }
+        if ($average >= 40) {
+            return 'Pass';
+        }
+
+        return 'Needs Support';
+    }
+
+    private function buildRoleInstructions(string $type, bool $hasCounterpart): string
+    {
+        $common = 'Write in simple, clear 2nd-level everyday English (warm words any parent or young pupil can understand; no big formal words). ';
+        $common .= 'Write 1 to 2 short natural sentences (about 18 to 28 words total). Use the student first name when given. ';
+        $common .= 'Never invent grades or traits, never compare classmates negatively, never shame the student, and never criticize a student whose scores are all strong (>= 60). ';
+        $common .= 'Follow each student\'s angle_hint so remarks do not sound alike. ';
+
+        if ($type === 'teacher') {
+            $role = 'You are the Form Master (Class Teacher) writing from daily classroom observation. ';
+            $role .= 'Focus on specific classroom wins (strongest_subjects, ca_vs_exam_pattern, strong_habits, or attendance_signal) and give one concrete classroom/home tip ONLY if needs_attention_subjects, habits_to_build, or attendance issues exist. ';
+            if ($hasCounterpart) {
+                $role .= 'If existing_principal_remark is provided, keep your note focused on daily classwork/conduct so you do not echo the Principal. ';
+            }
+
+            return $role.$common;
+        }
+
+        $role = 'You are the School Principal writing an executive overview for parents. ';
+        $role .= 'Focus on the student\'s overall standing (performance_band, standing_hint, term_trend, or 3rd Term promotion/next-level readiness), character, and family encouragement—NOT a subject-by-subject breakdown. ';
+        if ($hasCounterpart) {
+            $role .= 'IMPORTANT: Where existing_teacher_remark is shown, do NOT copy, rephrase, or repeat the same subject names or wording the Form Master already wrote; give a fresh leadership perspective. ';
+        }
+
+        return $role.$common;
+    }
+
+    private function requestSingleGeminiRemark(array $evidence, string $type, string $apiKey, string $model): array
+    {
+        $summary = $evidence['summary'];
+        $hasCounterpart = ! empty($summary['existing_teacher_remark']) || ! empty($summary['existing_principal_remark']);
+        $prompt = $this->buildRoleInstructions($type, $hasCounterpart);
+        $prompt .= 'Return ONLY the final remark text with no quotes or labels. Evidence: ';
+        $prompt .= json_encode($summary, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         try {
             $response = Http::timeout(25)
@@ -335,14 +652,13 @@ class RemarkController extends Controller
                         ['parts' => [['text' => $prompt]]],
                     ],
                     'generationConfig' => [
-                        'temperature' => 0.65,
-                        'maxOutputTokens' => 60,
+                        'temperature' => 0.75,
+                        'maxOutputTokens' => 110,
                     ],
                 ]);
 
             if ($response->successful()) {
-                $data = $response->json();
-                $generatedText = trim($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
+                $generatedText = $this->cleanRemarkText($response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '');
                 if ($generatedText === '') {
                     return [
                         'status' => 'error',
@@ -351,42 +667,13 @@ class RemarkController extends Controller
                     ];
                 }
 
-                $remark = ReportCardRemark::firstOrNew([
-                    'student_id' => $studentId,
-                    'term' => $term,
-                    'academic_year' => $academicYear,
-                ]);
-                if ($type === 'teacher') {
-                    $remark->class_teacher_remark = $generatedText;
-                } else {
-                    $remark->principal_remark = $generatedText;
-                }
-                $remark->is_ai_generated = true;
-                $remark->save();
-
                 return [
                     'status' => 'generated',
-                    'remark' => $remark,
+                    'text' => $generatedText,
                 ];
             }
 
-            $status = $response->status();
-            $apiMessage = data_get($response->json(), 'error.message');
-            Log::warning('Gemini remark generation failed', [
-                'status' => $status,
-                'model' => $model,
-                'student_id' => $studentId,
-                'error' => $apiMessage,
-            ]);
-
-            return [
-                'status' => 'error',
-                'http_status' => 502,
-                'stop_batch' => in_array($status, [400, 401, 402, 403, 404, 429], true),
-                'message' => $apiMessage
-                    ? "Gemini API error ({$status}): {$apiMessage}"
-                    : "Gemini returned HTTP {$status}. Please verify your API key and model.",
-            ];
+            return $this->mapGeminiError($response, $model, (int) $evidence['student_id']);
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -396,5 +683,128 @@ class RemarkController extends Controller
                 'message' => 'An error occurred during AI generation. Please try again later.',
             ];
         }
+    }
+
+    private function requestBatchGeminiRemarks(array $chunk, string $type, string $apiKey, string $model): array
+    {
+        $summaries = array_map(fn ($item) => $item['summary'], $chunk);
+        $hasCounterpart = collect($summaries)->contains(fn ($s) => ! empty($s['existing_teacher_remark']) || ! empty($s['existing_principal_remark']));
+
+        $prompt = $this->buildRoleInstructions($type, $hasCounterpart);
+        $prompt .= 'All students below belong to the same class. Make every remark distinct: NO two remarks may start with the same 3 words or follow the exact same sentence template. ';
+        $prompt .= 'Return ONLY valid JSON shaped exactly as {"remarks":{"<student_id>":"<remark text>"}} for every student_id in Students. Students: ';
+        $prompt .= json_encode($summaries, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        try {
+            $response = Http::timeout(35)
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->post('https://generativelanguage.googleapis.com/v1beta/models/'.$model.':generateContent', [
+                    'contents' => [
+                        ['parts' => [['text' => $prompt]]],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.8,
+                        'maxOutputTokens' => (110 * count($chunk)) + 140,
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if (! $response->successful()) {
+                $mapped = $this->mapGeminiError($response, $model, (int) $chunk[0]['student_id']);
+                if (! empty($mapped['stop_batch'])) {
+                    return ['status' => 'fatal_error', 'message' => $mapped['message']];
+                }
+
+                return ['status' => 'fallback', 'remarks' => []];
+            }
+
+            $rawText = (string) ($response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '');
+            $parsed = $this->parseBatchJsonRemarks($rawText);
+
+            return ['status' => 'ok', 'remarks' => $parsed];
+        } catch (\Throwable $exception) {
+            Log::warning('Gemini batch remark request fell back to single mode', ['error' => $exception->getMessage()]);
+
+            return ['status' => 'fallback', 'remarks' => []];
+        }
+    }
+
+    private function parseBatchJsonRemarks(string $rawText): array
+    {
+        $trimmed = trim($rawText);
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/s', $trimmed, $matches)) {
+            $trimmed = $matches[1];
+        }
+
+        $decoded = json_decode($trimmed, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $map = isset($decoded['remarks']) && is_array($decoded['remarks']) ? $decoded['remarks'] : $decoded;
+        $cleaned = [];
+        foreach ($map as $key => $val) {
+            if (! is_string($val)) {
+                continue;
+            }
+            $text = $this->cleanRemarkText($val);
+            if ($text !== '') {
+                $cleaned[(string) $key] = $text;
+            }
+        }
+
+        return $cleaned;
+    }
+
+    private function cleanRemarkText(string $text): string
+    {
+        $trimmed = trim($text);
+
+        return trim($trimmed, "\"' \t\n\r\0\x0B");
+    }
+
+    private function mapGeminiError($response, string $model, int $studentId): array
+    {
+        $status = $response->status();
+        $apiMessage = data_get($response->json(), 'error.message');
+        Log::warning('Gemini remark generation failed', [
+            'status' => $status,
+            'model' => $model,
+            'student_id' => $studentId,
+            'error' => $apiMessage,
+        ]);
+
+        return [
+            'status' => 'error',
+            'http_status' => 502,
+            'stop_batch' => in_array($status, [400, 401, 402, 403, 404, 429], true),
+            'message' => $apiMessage
+                ? "Gemini API error ({$status}): {$apiMessage}"
+                : "Gemini returned HTTP {$status}. Please verify your API key and model.",
+        ];
+    }
+
+    private function persistGeneratedRemark(
+        int $studentId,
+        string $term,
+        string $academicYear,
+        string $type,
+        string $generatedText
+    ): ReportCardRemark {
+        $remark = ReportCardRemark::firstOrNew([
+            'student_id' => $studentId,
+            'term' => $term,
+            'academic_year' => $academicYear,
+        ]);
+
+        if ($type === 'teacher') {
+            $remark->class_teacher_remark = $generatedText;
+        } else {
+            $remark->principal_remark = $generatedText;
+        }
+        $remark->is_ai_generated = true;
+        $remark->save();
+
+        return $remark;
     }
 }

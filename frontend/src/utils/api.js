@@ -651,6 +651,11 @@ const api = {
     return handleResponse(res);
   },
 
+  getClassRemarks: async (classId, term, year) => {
+    const res = await fetch(`${API_BASE}/remarks/class/${classId}?term=${encodeURIComponent(term)}&year=${encodeURIComponent(year)}`, { headers: getHeaders() });
+    return handleResponse(res);
+  },
+
   saveRemark: async (remarkData) => {
     const res = await fetch(`${API_BASE}/remarks/save`, {
       method: 'POST',
