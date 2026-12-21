@@ -1,6 +1,6 @@
 import TimetableViewer from '../components/TimetableViewer';
 import React, { useState, useEffect } from 'react';
-import api from '../utils/api';
+import api, { resolvePhotoUrl } from '../utils/api';
 import ReportCard from '../components/ReportCard';
 import Toast from '../components/Toast';
 import { ArrowLeft, Award, CreditCard, FileText, ShieldCheck, CheckCircle, Lock, Unlock, Receipt, X, Download, Key, BookOpen, User, Bell, AlertTriangle, BarChart2, Search, Calendar, History } from 'lucide-react';
@@ -10,6 +10,7 @@ import { useGlobalUI } from '../contexts/GlobalUIContext';
 import Swal from 'sweetalert2';
 import StudentSowTab from '../components/StudentSowTab';
 import MobileStudentOverview from '../components/MobileStudentOverview';
+import ModalPortal from '../components/ModalPortal';
 
 export default function StudentDashboard({ user, settings, activeTab, subTab, onSelectTab }) {
   const { showAlert } = useGlobalUI();
@@ -318,7 +319,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)', flexShrink: 0
               }}>
                 {user.passport_photo ? (
-                  <ProfilePhoto src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`} alt="Student Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={resolvePhotoUrl(user.passport_photo)} alt="Student Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                     <User size={36} style={{ opacity: 0.6 }} color="white" />
@@ -439,7 +440,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                         position: 'relative', zIndex: 1
                       }}>
                         {user.passport_photo ? (
-                          <img src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <img src={resolvePhotoUrl(user.passport_photo)} alt="Student" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           <User size={40} color="#94a3b8" style={{ margin: '22px auto', display: 'block' }} />
                         )}
@@ -833,11 +834,12 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: ENTER RESULT VERIFICATION PIN
           ========================================== */}
       {showPinModal && selectedTermForRC && (
+        <ModalPortal>
         <div className="modal-overlay">
-          <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
+          <div className="modal-content glass-panel admin-modal-card" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
             {/* Modal Hero */}
             <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '28px', textAlign: 'center', color: 'white', position: 'relative' }}>
-              <button className="modal-close" onClick={() => setShowPinModal(false)} style={{ color: 'white', position: 'absolute', top: '12px', right: '16px' }}>✕</button>
+              <button className="modal-close" onClick={() => setShowPinModal(false)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'absolute', top: '14px', right: '14px' }}>✕</button>
               <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', border: '2px solid rgba(255,255,255,0.4)' }}>
                 <Key size={28} color="white" />
               </div>
@@ -854,7 +856,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                   <input
                     type="text"
                     placeholder="e.g. ABCD-1234-XYZ9"
-                    className="form-control"
+                    className="form-control pin-verify-input"
                     style={{ textTransform: 'uppercase', fontSize: '1.4rem', textAlign: 'center', letterSpacing: '0.15em', fontWeight: '700' }}
                     maxLength="14"
                     value={pinInput}
@@ -872,6 +874,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ==========================================
@@ -890,13 +893,14 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: RECEIPT PRINT LAYOUT
           ========================================== */}
       {activeReceipt && (
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel receipt-modal" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', overflow: 'hidden', padding: 0 }}>
+        <ModalPortal>
+        <div className="modal-overlay" onClick={() => setActiveReceipt(null)}>
+          <div className="modal-content glass-panel receipt-modal" role="dialog" aria-modal="true" aria-label="Payment Receipt" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', padding: 0 }} onClick={(e) => e.stopPropagation()}>
             <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '700' }}>
                 <Receipt size={18} /> Payment Receipt
               </div>
-              <button className="modal-close" onClick={() => setActiveReceipt(null)} style={{ color: 'white', position: 'static', fontSize: '1.2rem' }}>✕</button>
+              <button type="button" className="modal-close" aria-label="Close receipt modal" onClick={() => setActiveReceipt(null)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'static', fontSize: '1.1rem' }}>✕</button>
             </div>
 
             <div className="print-area receipt-print-area" style={{ fontFamily: '"Inter", "Segoe UI", sans-serif', padding: '20px 10px', color: '#000' }} ref={receiptRef}>
@@ -962,7 +966,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '15px', marginBottom: '20px', gap: '10px', flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#2563eb', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.5px' }}>This Payment</div>
                   <div style={{ fontSize: '0.8rem', color: '#3b82f6', marginTop: '2px' }}>via {activeReceipt.payment_method || 'Cash'}</div>
@@ -1008,6 +1012,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ==========================================
@@ -1066,8 +1071,9 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
 
       {/* PIN History Modal */}
       {showHistoryModal && historyTerm && (
-        <div className="modal-overlay history-modal-overlay" style={{ zIndex: 1050 }}>
-          <div className="modal-content history-modal" style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden' }}>
+        <ModalPortal>
+        <div className="modal-overlay history-modal-overlay">
+          <div className="modal-content glass-panel history-modal" style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden', backgroundColor: 'var(--bg-surface)' }}>
             <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)' }}>
               <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <History size={20} /> PIN Usage History
@@ -1095,7 +1101,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {historyLogs.map((log, idx) => (
                     <li key={log.id || idx} style={{ padding: '15px', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--bg-primary)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
                         <span style={{ fontWeight: '600', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                           Check #{historyLogs.length - idx}
                         </span>
@@ -1119,6 +1125,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
     </div>

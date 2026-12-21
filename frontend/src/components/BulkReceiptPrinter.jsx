@@ -42,26 +42,43 @@ export default function BulkReceiptPrinter({ classes, sessions, currentTerm, cur
       <style>
         {`
           .bulk-printer-container {
-            background-color: var(--bg-surface, #f8fafc);
-            min-height: 100vh;
-            padding: 20px;
+            background-color: transparent;
+            padding: 0;
             color: var(--text-primary);
           }
           .controls-panel {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 18px;
+            border-radius: var(--radius-md);
             margin-bottom: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            box-shadow: var(--shadow-sm);
             display: flex;
             flex-wrap: wrap;
-            gap: 15px;
+            gap: 14px;
             align-items: flex-end;
+          }
+          .controls-panel label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
           }
           .receipts-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+            gap: 16px;
+          }
+          @media (max-width: 768px) {
+            .controls-panel {
+              padding: 14px;
+            }
+            .controls-panel__field {
+              flex: 1 1 100% !important;
+            }
+            .controls-panel__fetch {
+              width: 100%;
+              justify-content: center;
+            }
           }
           
           /* Print Styles for A4 Landscape - 3 receipts per page */
@@ -109,23 +126,23 @@ export default function BulkReceiptPrinter({ classes, sessions, currentTerm, cur
       </style>
 
       <div className="controls-panel no-print">
-        <div style={{ flex: '1 1 100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+        <div style={{ flex: '1 1 100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '6px' }}>
           <button className="btn btn-secondary" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <ArrowLeft size={16} /> Back
           </button>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#1e3a8a' }}><FileText size={18} style={{ display: 'inline', verticalAlign: '-2px' }}/> Print Receipts</h2>
+          <h2 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-primary)' }}><FileText size={18} style={{ display: 'inline', verticalAlign: '-2px' }}/> Print Receipts</h2>
           <button className="btn btn-primary" onClick={handlePrint} disabled={receipts.length === 0} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Printer size={16} /> Print {receipts.length} Receipts
           </button>
         </div>
         
-        <div style={{ flex: '1 1 200px' }}>
+        <div className="controls-panel__field" style={{ flex: '1 1 200px' }}>
           <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>Target Class</label>
           <select className="form-control" value={selectedClassId} onChange={e => setSelectedClassId(e.target.value)}>
             {classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div style={{ flex: '1 1 120px' }}>
+        <div className="controls-panel__field" style={{ flex: '1 1 120px' }}>
           <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>Term</label>
           <select className="form-control" value={term} onChange={e => setTerm(e.target.value)}>
             <option value="">All Terms</option>
@@ -134,23 +151,23 @@ export default function BulkReceiptPrinter({ classes, sessions, currentTerm, cur
             <option value="3rd Term">3rd Term</option>
           </select>
         </div>
-        <div style={{ flex: '1 1 120px' }}>
+        <div className="controls-panel__field" style={{ flex: '1 1 120px' }}>
           <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>Session</label>
           <select className="form-control" value={session} onChange={e => setSession(e.target.value)}>
             <option value="">All Sessions</option>
             {sessions.map(s => <option key={s.id} value={s.session_name}>{s.session_name}</option>)}
           </select>
         </div>
-        <div style={{ flex: '1 1 120px' }}>
+        <div className="controls-panel__field" style={{ flex: '1 1 120px' }}>
           <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>Start Date</label>
           <input type="date" className="form-control" value={startDate} onChange={e => setStartDate(e.target.value)} />
         </div>
-        <div style={{ flex: '1 1 120px' }}>
+        <div className="controls-panel__field" style={{ flex: '1 1 120px' }}>
           <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>End Date</label>
           <input type="date" className="form-control" value={endDate} onChange={e => setEndDate(e.target.value)} />
         </div>
-        <div>
-          <button className="btn btn-primary" onClick={fetchBulkReceipts} disabled={loading}>
+        <div className="controls-panel__field" style={{ flex: '0 0 auto' }}>
+          <button className="btn btn-primary controls-panel__fetch" onClick={fetchBulkReceipts} disabled={loading}>
             {loading ? 'Loading...' : <><Search size={16} style={{ verticalAlign: '-2px' }}/> Fetch</>}
           </button>
         </div>
@@ -159,7 +176,7 @@ export default function BulkReceiptPrinter({ classes, sessions, currentTerm, cur
       {error && <div className="alert alert-danger no-print">{error}</div>}
 
       {!loading && receipts.length === 0 && !error && (
-        <div className="no-print" style={{ textAlign: 'center', padding: '50px', color: '#64748b', backgroundColor: '#fff', borderRadius: '8px' }}>
+        <div className="no-print" style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
           No receipts found for the selected criteria.
         </div>
       )}

@@ -1,5 +1,12 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 import fetch from './apiFetch';
+
+export function resolvePhotoUrl(photo) {
+  if (!photo) return '';
+  if (photo.startsWith('data:') || /^https?:\/\//i.test(photo)) return photo;
+  const origin = API_BASE.replace(/\/api\/?$/, '');
+  return `${origin}${photo.startsWith('/') ? '' : '/'}${photo}`;
+}
 import {
   cacheOfflineValue,
   enqueueOfflineRequest,
@@ -63,7 +70,7 @@ async function handleResponse(response) {
     }
     // Auto-cast Laravel decimal strings to Numbers to prevent string concatenation math bugs in React
     const numericKeys = ['amount_due', 'amount_paid', 'amount', 'score', 'total_billed', 'total_paid', 'balance', 'fee_amount'];
-    
+
     const castNumerics = (obj) => {
       if (Array.isArray(obj)) {
         obj.forEach(castNumerics);
@@ -78,7 +85,7 @@ async function handleResponse(response) {
       }
       return obj;
     };
-    
+
     return castNumerics(data);
   } else {
     const text = await response.text();
@@ -120,7 +127,7 @@ async function requestWithOfflineSupport(endpoint, options = {}, { cacheKey = nu
     const response = await fetch(`${API_BASE}${endpoint}`, { ...options, method, headers });
     const data = await handleResponse(response);
     if (method === 'GET' && cacheKey) {
-      await cacheOfflineValue(cacheKey, data).catch(() => {});
+      await cacheOfflineValue(cacheKey, data).catch(() => { });
     }
     return data;
   } catch (error) {
@@ -322,6 +329,19 @@ const api = {
     return handleResponse(res);
   },
 
+  getStudentPhotos: async (ids = []) => {
+    const uniqueIds = [...new Set(ids.filter(Boolean))];
+    if (!uniqueIds.length) return {};
+    const merged = {};
+    for (let i = 0; i < uniqueIds.length; i += 40) {
+      const chunk = uniqueIds.slice(i, i + 40);
+      const res = await fetch(`${API_BASE}/students/photos?ids=${chunk.join(',')}`, { headers: getHeaders() });
+      const data = await handleResponse(res);
+      Object.assign(merged, data || {});
+    }
+    return merged;
+  },
+
   getStudentProfile: async (id) => {
     const res = await fetch(`${API_BASE}/students/${id}`, { headers: getHeaders() });
     return handleResponse(res);
@@ -332,7 +352,6 @@ const api = {
     return handleResponse(res);
   },
 
-  
   getTeacherProfile: async (id) => {
     const res = await fetch(`${API_BASE}/teachers/${id}`, { headers: getHeaders() });
     return handleResponse(res);
@@ -639,6 +658,11 @@ const api = {
     return handleResponse(res);
   },
 
+  getClassRemarks: async (classId, term, year) => {
+    const res = await fetch(`${API_BASE}/remarks/class/${classId}?term=${encodeURIComponent(term)}&year=${encodeURIComponent(year)}`, { headers: getHeaders() });
+    return handleResponse(res);
+  },
+
   saveRemark: async (remarkData) => {
     const res = await fetch(`${API_BASE}/remarks/save`, {
       method: 'POST',
@@ -653,6 +677,15 @@ const api = {
       method: 'POST',
       headers: getHeaders(),
       body: JSON.stringify(remarkData)
+    });
+    return handleResponse(res);
+  },
+
+  generateBulkAiRemarks: async (payload) => {
+    const res = await fetch(`${API_BASE}/remarks/generate-ai-bulk`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload)
     });
     return handleResponse(res);
   },
@@ -752,7 +785,7 @@ const api = {
     });
     return handleResponse(res);
   },
-  
+
   updateCustomInvoiceGroup: async (groupData) => {
     const res = await fetch(`${API_BASE}/fees/custom-invoices-group/update`, {
       method: 'POST',
@@ -966,7 +999,7 @@ const api = {
     const res = await fetch(`${API_BASE}/fees/report`, { headers: getHeaders() });
     return handleResponse(res);
   },
-  
+
   getBulkReceipts: async (classId, term, session, startDate, endDate) => {
     let url = `${API_BASE}/receipts/bulk?class_id=${classId}`;
     if (term) url += `&term=${encodeURIComponent(term)}`;
@@ -997,7 +1030,7 @@ const api = {
     const data = await requestWithOfflineSupport(requestEndpoint);
     return { data };
   },
-  
+
   post: async (endpoint, data = {}) => {
     const queueWhenOffline = OFFLINE_QUEUEABLE_ENDPOINTS.has(endpoint);
     const responseData = await requestWithOfflineSupport(endpoint, {
@@ -1033,7 +1066,7 @@ const api = {
   uploadLogo: async (file) => {
     const formData = new FormData();
     formData.append('logo', file);
-    
+
     // We cannot use getHeaders() directly because it sets 'Content-Type': 'application/json'
     const token = localStorage.getItem('jma_token');
     const headers = {
@@ -1054,7 +1087,7 @@ const api = {
   uploadAboutImage: async (file) => {
     const formData = new FormData();
     formData.append('image', file);
-    
+
     const token = localStorage.getItem('jma_token');
     const headers = {
       'Accept': 'application/json'
@@ -1077,49 +1110,49 @@ const api = {
   getWebsitePublicData: () => fetchAPI('/website/public'),
   getSlides: () => fetchAPI('/website/slides'),
   addSlide: (data) => fetchAPI('/website/slides', {
-      method: 'POST',
-      body: data // FormData
+    method: 'POST',
+    body: data // FormData
   }),
   deleteSlide: (id) => fetchAPI(`/website/slides/${id}`, { method: 'DELETE' }),
   updateAboutUs: (content) => fetchAPI('/website/about', {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ about_us_content: content })
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ about_us_content: content })
   }),
   updateSocialLinks: (links) => fetchAPI('/website/social', {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(links)
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(links)
   }),
   updateSchoolInfo: (data) => fetchAPI('/website/school-info', {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data)
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(data)
   }),
 
   getEvents: () => fetchAPI('/events'),
   createEvent: (data) => fetchAPI('/events', {
-      method: 'POST',
-      body: data // FormData
+    method: 'POST',
+    body: data // FormData
   }),
   updateEvent: (id, data) => {
-      data.append('_method', 'PUT'); // For Laravel FormData PUT spoofing
-      return fetchAPI(`/events/${id}`, {
-          method: 'POST',
-          body: data // FormData
-      });
+    data.append('_method', 'PUT'); // For Laravel FormData PUT spoofing
+    return fetchAPI(`/events/${id}`, {
+      method: 'POST',
+      body: data // FormData
+    });
   },
   deleteEvent: (id) => fetchAPI(`/events/${id}`, { method: 'DELETE' }),
 
-    getTimetables: (filters = {}) => {
-      const params = new URLSearchParams(filters).toString();
-      const endpoint = `/timetables?${params}`;
-      return requestWithOfflineSupport(endpoint, {}, { cacheKey: endpoint }).then(data => ({ data: data?.data || data }));
+  getTimetables: (filters = {}) => {
+    const params = new URLSearchParams(filters).toString();
+    const endpoint = `/timetables?${params}`;
+    return requestWithOfflineSupport(endpoint, {}, { cacheKey: endpoint }).then(data => ({ data: data?.data || data }));
   },
   addTimetable: (data) => fetchAPI('/timetables', {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(data)
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(data)
   }),
   deleteTimetable: (id) => fetchAPI(`/timetables/${id}`, { method: 'DELETE' }),
 };

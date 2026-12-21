@@ -62,6 +62,7 @@ Route::get('/events/{event}', [EventController::class, 'show']);
 
 Route::group(['middleware' => ['auth:api', 'password.changed', 'throttle:60,1']], function () {
     Route::get('/students', [StudentController::class, 'index']);
+    Route::get('/students/photos', [StudentController::class, 'photos']);
     Route::get('/students/graduated', [StudentController::class, 'graduated']);
     Route::get('/students/averages', [StudentController::class, 'averages']);
     Route::post('/students/fast-track-graduate', [StudentController::class, 'fastTrackGraduate']);
@@ -138,9 +139,11 @@ Route::group(['middleware' => ['auth:api', 'password.changed', 'throttle:60,1']]
     Route::post('/results/unpublish', [ResultPublicationController::class, 'unpublish']);
 
     // Remarks
+    Route::get('/remarks/class/{classId}', [RemarkController::class, 'getClassRemarks']);
     Route::get('/remarks/{studentId}', [RemarkController::class, 'getRemark']);
     Route::post('/remarks/save', [RemarkController::class, 'saveRemark']);
     Route::post('/remarks/generate-ai', [RemarkController::class, 'generateAIRemark']);
+    Route::post('/remarks/generate-ai-bulk', [RemarkController::class, 'generateBulkAIRemarks']);
 
     // Skills & Evaluation
     Route::get('/skills', [SkillController::class, 'getSkills']);

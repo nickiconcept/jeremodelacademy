@@ -8,6 +8,26 @@ use Illuminate\Support\Facades\Log;
 
 class SkillController extends Controller
 {
+    private function skillTableForCategory(string $category): string
+    {
+        return strtolower(trim($category)) === 'psychomotor' ? 'psychomotor_skills' : 'affective_skills';
+    }
+
+    private function evalTableForCategory(string $category): string
+    {
+        return strtolower(trim($category)) === 'psychomotor' ? 'student_psychomotor_eval' : 'student_affective_eval';
+    }
+
+    private function normalizeSection(?string $section, string $default = 'all'): string
+    {
+        $normalized = strtolower(trim((string) ($section ?? '')));
+        if ($normalized === '' || $normalized === 'both') {
+            return $default;
+        }
+
+        return $normalized;
+    }
+
     public function getSkills(Request $request)
     {
         try {
@@ -21,17 +41,25 @@ class SkillController extends Controller
                 ->orderBy('name')
                 ->get();
 
-            $skills = $affective->merge($psychomotor);
+            $skills = $affective->merge($psychomotor)->map(function ($skill) {
+                $skill->target_section = $this->normalizeSection($skill->target_section ?? null);
+
+                return $skill;
+            });
 
             if ($tier) {
-                $t = strtolower($tier);
-                $section = ($t === 'jss' || $t === 'sss') ? 'secondary' : 'primary';
+                $t = strtolower(trim((string) $tier));
+                $section = ($t === 'jss' || $t === 'sss' || str_contains($t, 'secondary') || str_starts_with($t, 'jss') || str_starts_with($t, 'sss'))
+                    ? 'secondary'
+                    : 'primary';
                 $skills = $skills->filter(function ($s) use ($section) {
-                    return $s->target_section === 'all' || $s->target_section === $section;
+                    $sec = $this->normalizeSection($s->target_section ?? null);
+
+                    return $sec === 'all' || $sec === $section;
                 })->values();
             }
 
-            return response()->json($skills);
+            return response()->json($skills->values());
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -43,20 +71,30 @@ class SkillController extends Controller
     {
         $this->requireAdmin();
 
-        $name = $request->input('name');
-        $cat = strtolower($request->input('category', 'affective'));
-        $section = strtolower($request->input('target_section', 'secondary'));
+        $name = trim((string) $request->input('name', ''));
+        $cat = strtolower(trim((string) $request->input('category', 'affective')));
+        $section = $this->normalizeSection($request->input('target_section'), 'all');
+
+        if ($name === '') {
+            return response()->json(['error' => 'Skill name is required.'], 422);
+        }
+
+        $table = $this->skillTableForCategory($cat);
 
         try {
-            if ($cat === 'psychomotor') {
-                DB::table('psychomotor_skills')->insert([
-                    'name' => $name, 'target_section' => $section,
-                ]);
-            } else {
-                DB::table('affective_skills')->insert([
-                    'name' => $name, 'target_section' => $section,
-                ]);
+            $exists = DB::table($table)
+                ->whereRaw('LOWER(TRIM(name)) = ?', [strtolower($name)])
+                ->where('target_section', $section)
+                ->exists();
+
+            if ($exists) {
+                return response()->json(['error' => 'This skill already exists for the selected category and section.'], 422);
             }
+
+            DB::table($table)->insert([
+                'name' => $name,
+                'target_section' => $section,
+            ]);
 
             return response()->json(['message' => 'Skill created successfully'], 201);
         } catch (\Exception $e) {
@@ -68,19 +106,59 @@ class SkillController extends Controller
     {
         $this->requireAdmin();
 
-        $name = $request->input('name');
-        $cat = strtolower($request->input('category', 'affective'));
-        $section = strtolower($request->input('target_section', 'secondary'));
+        $name = trim((string) $request->input('name', ''));
+        $cat = strtolower(trim((string) $request->input('category', 'affective')));
+        $originalCat = strtolower(trim((string) $request->input('original_category', $cat)));
+        $section = $this->normalizeSection($request->input('target_section'), 'all');
+
+        if ($name === '') {
+            return response()->json(['error' => 'Skill name is required.'], 422);
+        }
+
+        $sourceTable = $this->skillTableForCategory($originalCat);
+        $targetTable = $this->skillTableForCategory($cat);
 
         try {
-            if ($cat === 'psychomotor') {
-                DB::table('psychomotor_skills')->where('id', $id)->update([
-                    'name' => $name, 'target_section' => $section,
+            $duplicateQuery = DB::table($targetTable)
+                ->whereRaw('LOWER(TRIM(name)) = ?', [strtolower($name)])
+                ->where('target_section', $section);
+            if ($sourceTable === $targetTable) {
+                $duplicateQuery->where('id', '!=', $id);
+            }
+            if ($duplicateQuery->exists()) {
+                return response()->json(['error' => 'Another skill with this name already exists for that category and section.'], 422);
+            }
+
+            if ($sourceTable === $targetTable) {
+                DB::table($targetTable)->where('id', $id)->update([
+                    'name' => $name,
+                    'target_section' => $section,
                 ]);
             } else {
-                DB::table('affective_skills')->where('id', $id)->update([
-                    'name' => $name, 'target_section' => $section,
-                ]);
+                DB::transaction(function () use ($id, $name, $section, $originalCat, $cat, $sourceTable, $targetTable) {
+                    $newId = DB::table($targetTable)->insertGetId([
+                        'name' => $name,
+                        'target_section' => $section,
+                    ]);
+
+                    $sourceEvalTable = $this->evalTableForCategory($originalCat);
+                    $targetEvalTable = $this->evalTableForCategory($cat);
+                    $existingEvals = DB::table($sourceEvalTable)->where('skill_id', $id)->get();
+
+                    foreach ($existingEvals as $evalRow) {
+                        DB::table($targetEvalTable)->updateOrInsert(
+                            [
+                                'student_id' => $evalRow->student_id,
+                                'skill_id' => $newId,
+                                'term' => $evalRow->term,
+                                'academic_year' => $evalRow->academic_year,
+                            ],
+                            ['rating' => $evalRow->rating]
+                        );
+                    }
+
+                    DB::table($sourceTable)->where('id', $id)->delete();
+                });
             }
 
             return response()->json(['message' => 'Skill updated successfully']);

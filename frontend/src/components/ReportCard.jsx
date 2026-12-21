@@ -1,13 +1,18 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import ReactDOM from 'react-dom';
 import { ArrowLeft, Award, Download } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 import api from '../utils/api';
+import { buildSmartFallbackRemark } from '../utils/remarkSuggestions';
+import ModalPortal from './ModalPortal';
 
 export default function ReportCard({ data, settings, onClose, closeLabel, isBulk = false, autoDownload = false, allowAiGeneration = false }) {
   const { student = {}, grades = [], attendance, term, academic_year, position, total_students, class_average, behavioral } = data || {};
 
-  const isSecondary = (student.tier || '').toLowerCase() === 'jss' || (student.tier || '').toLowerCase() === 'sss';
+  const classTier = (student?.tier || '').trim().toLowerCase();
+  const classNameLower = (student?.class_name || '').trim().toLowerCase();
+  const isNursery = classTier.includes('nursery') || classNameLower.includes('nursery');
+  const isPrimary = !isNursery && (classTier.includes('primary') || classNameLower.includes('primary'));
+  const isSecondary = classTier === 'jss' || classTier === 'sss' || classTier.includes('secondary') || (!isNursery && !isPrimary && (classNameLower.includes('jss') || classNameLower.includes('sss') || !classTier));
   const behaviorMainHeading = isSecondary 
     ? "Character Development & Skills Evaluation (Rating Scale 1 to 5)"
     : "Affective & Psychomotor Evaluation (Rating Scale 1 to 5)";
@@ -21,6 +26,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
 
   const [localRemarks, setLocalRemarks] = useState(data?.remarks || {});
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState('');
   const reportRef = React.useRef(null);
   const autoDownloadedRef = React.useRef(false);
 
@@ -42,6 +48,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
     let isMounted = true;
     const generateMissingRemarks = async () => {
       setIsGeneratingAi(true);
+      setAiError('');
       for (const type of ['teacher', 'principal']) {
         if ((type === 'teacher' && !missingTeacherRemark) || (type === 'principal' && !missingPrincipalRemark)) continue;
         try {
@@ -57,6 +64,9 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
           }
         } catch (error) {
           console.error(`Failed to generate ${type} AI remark:`, error);
+          if (isMounted) {
+            setAiError(error.response?.data?.message || error.message || 'AI remark generation failed.');
+          }
         }
       }
       if (isMounted) setIsGeneratingAi(false);
@@ -96,8 +106,17 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
   if (!data) return null;
 
   const is3rdTerm = term === '3rd Term';
-  const classTier = (student?.tier || 'jss').toLowerCase();
-    const isPrimary = classTier.includes('primary');
+  const expectedBehavioralSection = isSecondary ? 'secondary' : 'primary';
+  const getDynamicSkills = (category) => (
+    Array.isArray(behavioral)
+      ? behavioral.filter((b) => {
+          const cat = (b?.category || '').trim().toLowerCase();
+          const sec = (b?.target_section || '').trim().toLowerCase();
+          return cat === category && (!sec || sec === 'all' || sec === 'both' || sec === expectedBehavioralSection);
+        })
+      : []
+  );
+  const resultBadgeLabel = isNursery ? 'Nursery Result' : isPrimary ? 'Primary Result' : 'Secondary Result';
 
   // Term Grand Total
   const activeTermGrandTotal = grades && grades.length > 0 
@@ -152,15 +171,15 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
         
         {/* Navigation / Action bar (Hidden in bulk printing loop to avoid duplicate header bars) */}
         {!isBulk && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '15px', alignItems: 'center' }} className="no-print">
+          <div className="report-card-actions-bar no-print">
             <button className="btn btn-secondary" onClick={onClose || (() => window.history.back())} style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #ccc', padding: '8px 16px', fontSize: '0.85rem' }}>
               <ArrowLeft size={16} />
               <span>{closeLabel ? closeLabel : onClose ? 'Back to Results' : 'Back to Dashboard'}</span>
             </button>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="report-card-actions-bar__right">
               <span className="badge badge-success" style={{ padding: '6px 12px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <Award size={14} />
-                {isPrimary ? 'Primary Template' : 'Secondary Template'}
+                {resultBadgeLabel}
               </span>
 
               <button className="btn btn-secondary" onClick={handleExportPDF} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 20px', fontWeight: 'bold', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1' }} title="Download as PDF">
@@ -172,6 +191,12 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
         )}
 
         {/* PRINTABLE REPORT CARD CONTAINER */}
+        {allowAiGeneration && aiError && (
+          <div className="no-print" style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '6px', backgroundColor: '#fffbeb', border: '1px solid #f59e0b', color: '#92400e', fontSize: '0.84rem' }}>
+            AI remark note: {aiError}
+          </div>
+        )}
+        <div className={isBulk ? '' : 'report-card-scroll-viewport'}>
         <div className="modern-report-card print-area" ref={reportRef}>
           
           {/* HEADER BANNER */}
@@ -374,13 +399,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
 
             <div className="m-behavior-grid" style={{ gridTemplateColumns: isSecondary ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)' }}>
               {(() => {
-                const expectedSection = isSecondary ? 'secondary' : 'primary';
-                const affectiveSkills = Array.isArray(behavioral)
-                  ? behavioral.filter(b => 
-                      (b.category || '').toLowerCase() === 'affective' &&
-                      (!b.target_section || b.target_section.toLowerCase() === 'all' || b.target_section.toLowerCase() === expectedSection)
-                    )
-                  : [];
+                const affectiveSkills = getDynamicSkills('affective');
 
                 const hasDynamicSkills = Array.isArray(behavioral) && behavioral.length > 0;
                 const displayList = hasDynamicSkills
@@ -442,13 +461,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
               })()}
 
               {(() => {
-                const expectedSection = isSecondary ? 'secondary' : 'primary';
-                const psychomotorSkills = Array.isArray(behavioral)
-                  ? behavioral.filter(b => 
-                      (b.category || '').toLowerCase() === 'psychomotor' &&
-                      (!b.target_section || b.target_section.toLowerCase() === 'all' || b.target_section.toLowerCase() === expectedSection)
-                    )
-                  : [];
+                const psychomotorSkills = getDynamicSkills('psychomotor');
 
                 const hasDynamicSkills = Array.isArray(behavioral) && behavioral.length > 0;
                 const displayList = hasDynamicSkills
@@ -499,9 +512,19 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
                 {isGeneratingAi ? (
                   <span style={{ color: '#0ea5e9', fontStyle: 'italic' }}>Generating AI Remark...</span>
                 ) : (
-                  localRemarks?.class_teacher_remark || (parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage) >= 50 
-                    ? 'A very good result. Keep it up.' 
-                    : 'You need to work harder next term.')
+                  localRemarks?.class_teacher_remark ||
+                  buildSmartFallbackRemark({
+                    student,
+                    grades,
+                    attendance,
+                    behavioral,
+                    type: 'teacher',
+                    average: parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage),
+                    term,
+                    classAverage: class_average,
+                    position,
+                    totalStudents: total_students,
+                  })
                 )}
               </div>
               <div className="m-sign-box" style={{ minWidth: '160px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-end' }}>
@@ -520,9 +543,19 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
                 {isGeneratingAi ? (
                   <span style={{ color: '#0ea5e9', fontStyle: 'italic' }}>Generating AI Remark...</span>
                 ) : (
-                  localRemarks?.principal_remark || (parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage) >= 40
-                    ? 'Good performance. Keep up the hard work in the coming session.'
-                    : 'Fair result. Parent guidance is recommended.')
+                  localRemarks?.principal_remark ||
+                  buildSmartFallbackRemark({
+                    student,
+                    grades,
+                    attendance,
+                    behavioral,
+                    type: 'principal',
+                    average: parseFloat(is3rdTerm ? overallCumAverage : activeTermAverage),
+                    term,
+                    classAverage: class_average,
+                    position,
+                    totalStudents: total_students,
+                  })
                 )}
               </div>
               <div className="m-sign-box" style={{ minWidth: '160px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-end' }}>
@@ -544,6 +577,7 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
             <div>Next Term Ends: <strong>{settings?.next_term_ends || '--/--/----'}</strong></div>
           </div>
 
+        </div>
         </div>
 
         {/* EMBEDDED A4 PRINT MEDIA STYLES */}
@@ -893,5 +927,5 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
     return modalContent;
   }
   
-  return ReactDOM.createPortal(modalContent, document.body);
+  return <ModalPortal>{modalContent}</ModalPortal>;
 }

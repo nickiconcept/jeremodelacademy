@@ -263,10 +263,10 @@ export default function AdminManagementTab() {
       {/* MODAL rendered via Portal to prevent z-index issues */}
       {showModal && createPortal(
         <div className="modal-overlay" style={{ zIndex: 9999 }}>
-          <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)', maxWidth: '500px', width: '95%', display: 'flex', flexDirection: 'column', maxHeight: '90dvh', padding: 0, overflow: 'hidden' }}>
+          <div className="modal-content glass-panel admin-modal-card" style={{ backgroundColor: 'var(--bg-surface)', maxWidth: '500px', width: '95%', display: 'flex', flexDirection: 'column', maxHeight: '90dvh', padding: 0, overflow: 'hidden' }}>
             <div style={{ flexShrink: 0, padding: '24px 24px 0 24px' }}>
               <button className="modal-close" onClick={() => setShowModal(false)} style={{ top: '15px', right: '15px' }}>✕</button>
-              <h3 style={{ margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ margin: '0 0 20px 0', paddingRight: '40px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Shield size={20} color="var(--primary)" /> 
                 {isElevating ? 'Elevate Existing User to Admin' : editingId ? 'Edit Administrator' : 'Register Administrator'}
               </h3>

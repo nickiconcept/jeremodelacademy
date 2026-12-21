@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import ReportCard from './ReportCard';
-import { ArrowLeft, Download } from 'lucide-react';
+import ModalPortal from './ModalPortal';
+import { ArrowLeft, Download, Sparkles } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
 
 export default function BulkResultPrinter({ classes, sessions, currentTerm, currentSession, settings, onClose, onBack, isStandalonePage = false }) {
@@ -10,6 +11,9 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
   const [session, setSession] = useState(currentSession || '');
   
   const [loading, setLoading] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [includeAttendance, setIncludeAttendance] = useState(false);
+  const [aiMessage, setAiMessage] = useState('');
   const [bulkData, setBulkData] = useState([]);
   const [error, setError] = useState('');
 
@@ -60,6 +64,44 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
 
 
   const bulkRef = React.useRef(null);
+
+  const handleGenerateMissingAiRemarks = async () => {
+    if (!selectedClassId || generatingAi) return;
+    setGeneratingAi(true);
+    setError('');
+    setAiMessage('');
+    try {
+      const teacherRes = await api.generateBulkAiRemarks({
+        class_id: selectedClassId,
+        term,
+        academic_year: session,
+        type: 'teacher',
+        overwrite: false,
+        include_attendance: includeAttendance,
+      });
+      const principalRes = await api.generateBulkAiRemarks({
+        class_id: selectedClassId,
+        term,
+        academic_year: session,
+        type: 'principal',
+        overwrite: false,
+        include_attendance: includeAttendance,
+      });
+      const tGen = teacherRes?.summary?.generated || 0;
+      const pGen = principalRes?.summary?.generated || 0;
+      const errMsg = teacherRes?.summary?.last_error || principalRes?.summary?.last_error;
+      if (errMsg && tGen === 0 && pGen === 0) {
+        setError(errMsg);
+      } else {
+        setAiMessage(`Generated ${tGen} teacher and ${pGen} principal AI remark(s).${errMsg ? ` Note: ${errMsg}` : ''}`);
+      }
+      await fetchBulkResults();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Failed to generate AI remarks.');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
 
   const handleExportPDF = () => {
     const element = bulkRef.current;
@@ -113,7 +155,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
       </div>
 
       <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'flex-end', padding: '20px 0', borderBottom: '1px solid #e2e8f0', marginBottom: '20px' }} className="no-print">
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>Select Class Arm</label>
           <select
             className="form-control"
@@ -126,7 +168,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
           </select>
         </div>
 
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>School Term</label>
           <select
             className="form-control"
@@ -139,7 +181,7 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
           </select>
         </div>
 
-        <div>
+        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '4px', color: '#334155' }}>School Year</label>
           <select
             className="form-control"
@@ -158,6 +200,44 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
           </select>
         </div>
 
+        {settings?.remark_generation_mode === 'ai' && (
+          <>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '20px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-primary)',
+                fontSize: '0.84rem',
+                fontWeight: 500,
+                cursor: 'pointer',
+                userSelect: 'none',
+              }}
+              title="When checked, recorded student attendance will also be factored into AI remarks."
+            >
+              <input
+                type="checkbox"
+                checked={includeAttendance}
+                onChange={(e) => setIncludeAttendance(e.target.checked)}
+                style={{ cursor: 'pointer' }}
+              />
+              Include Attendance
+            </label>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleGenerateMissingAiRemarks}
+              disabled={loading || generatingAi || bulkData.length === 0}
+              style={{ padding: '10px 18px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', borderRadius: '20px' }}
+            >
+              <Sparkles size={17} /> {generatingAi ? 'Generating AI Remarks...' : 'Generate Missing AI Remarks'}
+            </button>
+          </>
+        )}
+
         <button
             className="btn btn-primary"
             onClick={handleExportPDF}
@@ -168,6 +248,12 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
             <Download size={18} /> Download PDF
         </button>
       </div>
+
+      {aiMessage && (
+        <div style={{ padding: '12px 18px', backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #10b981', borderRadius: '6px', marginBottom: '20px' }} className="no-print">
+          {aiMessage}
+        </div>
+      )}
 
       {/* Loading / Status alerts */}
       {loading && (
@@ -190,16 +276,18 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
 
       {/* BULK PRINT AREA */}
       {!loading && bulkData.length > 0 && (
-        <div className="bulk-print-container print-area" ref={bulkRef}>
-          {bulkData.map((studentReportData, idx) => (
-            <div key={idx} className="bulk-single-card-page" style={{ marginBottom: '30px' }}>
-              <ReportCard
-                data={studentReportData}
-                settings={settings}
-                isBulk={true}
-              />
-            </div>
-          ))}
+        <div className="report-card-scroll-viewport">
+          <div className="bulk-print-container print-area" ref={bulkRef}>
+            {bulkData.map((studentReportData, idx) => (
+              <div key={idx} className="bulk-single-card-page" style={{ marginBottom: '30px' }}>
+                <ReportCard
+                  data={studentReportData}
+                  settings={settings}
+                  isBulk={true}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -228,10 +316,12 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
-        {content}
+    <ModalPortal>
+      <div className="modal-overlay">
+        <div className="modal-content glass-panel" style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
+          {content}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

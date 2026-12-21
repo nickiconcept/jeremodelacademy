@@ -21,7 +21,7 @@ const Toast = ({ message, type = 'success', onClose, duration = 4000 }) => {
   const borderColor = isError ? 'rgba(239, 68, 68, 0.3)' : isInfo ? 'rgba(2, 132, 199, 0.3)' : 'rgba(16, 185, 129, 0.3)';
 
   return (
-    <div style={{
+    <div className="app-toast" style={{
       position: 'fixed',
       top: '24px',
       right: '24px',

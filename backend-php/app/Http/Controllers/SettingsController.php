@@ -45,7 +45,7 @@ class SettingsController extends Controller
 
     private function onlyPublicFields(SystemSetting $settings): array
     {
-        return $settings->only([
+        $public = $settings->only([
             'landing_school_name', 'landing_tagline', 'landing_hero_title', 'landing_hero_desc',
             'landing_address', 'contact_phone', 'contact_email', 'school_logo_url',
             'about_us_image_url', 'about_us_content', 'facebook_url', 'twitter_url', 'instagram_url',
@@ -53,6 +53,45 @@ class SettingsController extends Controller
             'feature2_icon', 'feature2_title', 'feature2_desc', 'feature3_icon', 'feature3_title',
             'feature3_desc', 'feature4_icon', 'feature4_title', 'feature4_desc',
         ]);
+
+        $public['public_stats'] = $this->resolvePublicStats();
+
+        return $public;
+    }
+
+    private function resolvePublicStats(): array
+    {
+        try {
+            $studentsCount = (int) DB::table('students')
+                ->where(function ($query) {
+                    $query->where('status', 'active')
+                        ->orWhereNull('status');
+                })
+                ->count();
+
+            $teachersCount = (int) DB::table('users')
+                ->leftJoin('teachers', 'users.id', '=', 'teachers.id')
+                ->where('users.role', 'teacher')
+                ->where(function ($query) {
+                    $query->where('teachers.status', 'active')
+                        ->orWhereNull('teachers.status');
+                })
+                ->count();
+
+            $subjectsCount = (int) DB::table('subjects')->count();
+
+            return [
+                'students_count' => $studentsCount,
+                'teachers_count' => $teachersCount,
+                'subjects_count' => $subjectsCount,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'students_count' => null,
+                'teachers_count' => null,
+                'subjects_count' => null,
+            ];
+        }
     }
 
     public function store(Request $request)

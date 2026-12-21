@@ -3,7 +3,8 @@ import Sidebar from './Sidebar';
 import MobileBottomNav from './MobileBottomNav';
 import MobileMoreSheet from './MobileMoreSheet';
 import OfflineSyncControl from './OfflineSyncControl';
-import api from '../utils/api';
+import PasswordInput from './PasswordInput';
+import api, { resolvePhotoUrl } from '../utils/api';
 import { Sun, Moon, User, LogOut, ShieldAlert, Bell, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function DashboardLayout({ children, user, activeTab, setActiveTab, subTab, onSelectTab, onLogout, settings }) {
@@ -85,6 +86,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
     dashboard: 'Dashboard', students: user.role === 'teacher' ? 'My Students' : 'Students', teachers: 'Teachers',
     classes: 'Classes', subjects: 'Subjects', timetable: user.role === 'teacher' ? 'My Timetable' : 'Timetable',
     attendance: 'Attendance', grades: 'Enter Marks', broadsheet: 'Class Results', behavioral: 'Evaluate Students',
+    remarks: 'Manage Remarks',
     schemes: 'Scheme of Work', results: 'My Results', fees: user.role === 'student' ? 'Fees & Payments' : 'School Fees',
     rules: 'School Rules', 'student-results': 'Student Results', settings: 'Settings', logs: 'Activity Logs',
   };
@@ -230,7 +232,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
               {/* Avatar */}
               {user.passport_photo ? (
                 <img
-                  src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`}
+                  src={resolvePhotoUrl(user.passport_photo)}
                   alt="Profile"
                   style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
                 />
@@ -327,7 +329,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
               <div style={{ display: 'inline-block', position: 'relative', marginBottom: '14px' }}>
                 {user.passport_photo ? (
                   <img
-                    src={user.passport_photo.startsWith('data:') ? user.passport_photo : `http://localhost:8000${user.passport_photo}`}
+                    src={resolvePhotoUrl(user.passport_photo)}
                     alt="Passport"
                     style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--primary)', boxShadow: '0 6px 20px var(--primary-glow)' }}
                   />
@@ -396,7 +398,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
                   </div>
                   <div style={{ gridColumn: 'span 2' }}>
                     <strong style={{ color: 'var(--text-muted)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Parent Email</strong>
-                    <p style={{ margin: '3px 0 0 0', fontWeight: '500' }}>{user.parent_email || 'N/A'}</p>
+                    <p style={{ margin: '3px 0 0 0', fontWeight: '500', overflowWrap: 'anywhere' }}>{user.parent_email || 'N/A'}</p>
                   </div>
                 </>
               )}
@@ -422,13 +424,13 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
                 {[
-                  { label: 'Current Password', value: oldPassword, onChange: e => setOldPassword(e.target.value) },
-                  { label: 'New Password', value: newPassword, onChange: e => setNewPassword(e.target.value), minLength: 8 },
-                  { label: 'Confirm New Password', value: confirmPassword, onChange: e => setConfirmPassword(e.target.value), minLength: 8 },
-                ].map(({ label, value, onChange, minLength }) => (
-                  <div key={label}>
-                    <label style={{ fontSize: '0.78rem', fontWeight: '600', marginBottom: '5px', display: 'block', color: 'var(--text-secondary)' }}>{label}</label>
-                    <input type="password" className="form-control" value={value} onChange={onChange} minLength={minLength} required />
+                  { id: 'profile-current-password', label: 'Current Password', value: oldPassword, onChange: e => setOldPassword(e.target.value), autoComplete: 'current-password' },
+                  { id: 'profile-new-password', label: 'New Password', value: newPassword, onChange: e => setNewPassword(e.target.value), minLength: 8, autoComplete: 'new-password' },
+                  { id: 'profile-confirm-password', label: 'Confirm New Password', value: confirmPassword, onChange: e => setConfirmPassword(e.target.value), minLength: 8, autoComplete: 'new-password' },
+                ].map(({ id, label, value, onChange, minLength, autoComplete }) => (
+                  <div key={id}>
+                    <label htmlFor={id} style={{ fontSize: '0.78rem', fontWeight: '600', marginBottom: '5px', display: 'block', color: 'var(--text-secondary)' }}>{label}</label>
+                    <PasswordInput id={id} value={value} onChange={onChange} minLength={minLength} autoComplete={autoComplete} required />
                   </div>
                 ))}
               </div>

@@ -477,6 +477,9 @@
   line-height: 1.65;
   margin: 0;
 }
+.lp-feature-card__body {
+  padding: 0 20px 24px 80px;
+}
 
 /* ══════════════════════════════════════════════════════════════
    EVENTS SECTION
@@ -1061,7 +1064,9 @@
   border-top: 1px solid var(--lp-border);
 }
 .lp-chatbot__input {
-  flex-grow: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
   border: 1.5px solid var(--lp-border);
   border-radius: 99px;
   padding: 9px 16px;
@@ -1121,6 +1126,7 @@
   .lp-hero__arrow--next { right: 12px; }
 
   .lp-features__grid { grid-template-columns: 1fr !important; gap: 12px; }
+  .lp-feature-card__body { padding: 0 16px 18px 20px; }
   .lp-feature-card h3 { font-size: 0.95rem; }
   .lp-feature-card p { font-size: 0.75rem; line-height: 1.4; }
   

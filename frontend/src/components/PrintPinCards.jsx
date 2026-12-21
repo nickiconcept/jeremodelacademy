@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Printer, ArrowLeft, Key, ShieldCheck } from 'lucide-react';
 import QRCode from 'react-qr-code';
+import ModalPortal from './ModalPortal';
 
 export default function PrintPinCards({ pins, settings, onClose }) {
   useEffect(() => {
@@ -69,10 +70,11 @@ export default function PrintPinCards({ pins, settings, onClose }) {
   };
 
   return (
-    <div className="modal-overlay">
+    <ModalPortal>
+      <div className="modal-overlay">
       <div className="modal-content glass-panel" style={{ maxWidth: '900px', padding: '24px', backgroundColor: 'var(--bg-surface)' }}>
         {/* Non-Printable Header */}
-        <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+        <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '24px' }}>
           <button className="btn btn-secondary" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <ArrowLeft size={16} /> Back to Dashboard
           </button>
@@ -89,7 +91,7 @@ export default function PrintPinCards({ pins, settings, onClose }) {
 
         {/* Printable Area */}
         <div id="pin-print-area">
-          <div className="pin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 80mm)', gap: '15px', justifyContent: 'center' }}>
+          <div className="pin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 80mm), 80mm))', gap: '15px', justifyContent: 'center' }}>
             {pins.map((pin) => (
               <div key={pin.id} className="pin-card pin-card-preview">
                 
@@ -143,6 +145,7 @@ export default function PrintPinCards({ pins, settings, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

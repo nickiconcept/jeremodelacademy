@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Users, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import api from '../utils/api';
+import ModalPortal from './ModalPortal';
 
 export default function ManageGraduatesModal({ onClose, classes, fetchStudents }) {
   const [waitingRooms, setWaitingRooms] = useState([]);
@@ -105,15 +106,16 @@ export default function ManageGraduatesModal({ onClose, classes, fetchStudents }
   };
 
   return (
-    <div className="modal-overlay">
+    <ModalPortal>
+      <div className="modal-overlay">
       <div className="modal-content glass-panel" style={{ maxWidth: '900px', width: '90%', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '25px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '25px', paddingRight: '40px' }}>
+          <div style={{ width: '48px', height: '48px', flexShrink: 0, borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.2)' }}>
             <Users size={24} color="var(--primary)" />
           </div>
-          <h3 style={{ margin: 0 }}>Manage Graduates & Waiting Rooms</h3>
+          <h3 style={{ margin: 0, minWidth: 0 }}>Manage Graduates & Waiting Rooms</h3>
         </div>
 
         <div className="modal-body">
@@ -205,5 +207,6 @@ export default function ManageGraduatesModal({ onClose, classes, fetchStudents }
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

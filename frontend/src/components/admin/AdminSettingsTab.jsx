@@ -144,6 +144,10 @@ const AttendanceGeofenceSettings = ({ settingsForm, setSettingsForm }) => {
 };
 
 const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, setSettingsForm, handleSetActiveSession, setShowSessionModal, handleUpdateSettings, settingsLoading = false, skillForm, setSkillForm, handleSkillCreate, skills, setSkillEditForm, setShowEditSkillModal, handleSkillDelete, promoSource, setPromoSource, promoTarget, setPromoTarget, handlePromotionBulk, getValidTargets, classes }) => {
+  const [skillSearch, setSkillSearch] = useState('');
+  const [skillCategoryFilter, setSkillCategoryFilter] = useState('all');
+  const [skillSectionFilter, setSkillSectionFilter] = useState('all');
+
   return (
     <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
@@ -153,7 +157,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
           {/* Sub-Tab 1: School Year & Term */}
           {settingsSubTab === 'academic' && (
             <div className="admin-settings-page">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+              <div className="portal-bleed-header" style={{ display: 'flex', alignItems: 'center', gap: '15px', background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '24px', margin: '-24px -24px 24px -24px', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)', color: 'white', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
                 <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }}>
                   <CalendarCheck size={24} color="white" />
                 </div>
@@ -166,14 +170,14 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
               </div>
               
               <form onSubmit={handleUpdateSettings}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '32px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px', marginBottom: '32px' }}>
                   
                   <div className="form-group" style={{ margin: 0, padding: '20px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '16px', fontSize: '0.95rem' }}>
                       <CalendarCheck size={18} style={{ color: 'var(--primary)' }} />
                       Current School Year
                     </label>
-                    <div style={{ display: 'flex', gap: '10px' }}>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', minWidth: 0 }}>
                       <select
                         className="form-control"
                         value={sessions.find(s => s.session_name === settingsForm.active_session)?.id || ''}
@@ -185,7 +189,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                             if (sess) setSettingsForm(prev => ({ ...prev, active_session: sess.session_name }));
                           }
                         }}
-                        style={{ flex: 1, backgroundColor: 'var(--bg-surface)' }}
+                        style={{ flex: '1 1 160px', minWidth: 0, backgroundColor: 'var(--bg-surface)' }}
                       >
                         <option value="">-- Choose School Year --</option>
                         {sessions.map((s, idx) => (
@@ -246,7 +250,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                   <Lock size={20} color="var(--primary)" />
                   Permissions & Constraints
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '32px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px', marginBottom: '32px' }}>
                   <div className="form-group" style={{ margin: 0, padding: '20px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', marginBottom: '16px', fontSize: '0.95rem' }}>
                       <Clock size={18} style={{ color: 'var(--primary)' }} />
@@ -379,6 +383,26 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
 
                 <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px', marginBottom: '32px' }}>
                   <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Sparkles size={18} /> Report Card Remarks Mode
+                  </h4>
+                  <div className="form-group" style={{ margin: 0, padding: '16px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', maxWidth: '420px' }}>
+                    <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>Remark Generation Mode</label>
+                    <select
+                      className="form-control"
+                      value={settingsForm.remark_generation_mode || 'manual'}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, remark_generation_mode: e.target.value })}
+                    >
+                      <option value="manual">Manual Entry Only</option>
+                      <option value="ai">AI Auto-Generation (Gemini)</option>
+                    </select>
+                    <p style={{ margin: '8px 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      Enable AI Auto-Generation to generate personalized Form Master and Principal remarks from student grades, attendance, and skills (requires <code>GEMINI_API_KEY</code> on the server).
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '24px', marginBottom: '32px' }}>
+                  <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Pencil size={18} /> Test & Exam Column Names
                   </h4>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
@@ -409,11 +433,11 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                   <h4 style={{ margin: '0 0 16px 0', fontSize: '1rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <FileText size={18} /> Official Signatures & Dates
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
 
                     
                     <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1', padding: '16px', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
                         <div>
                           <label>Principal / Headmaster Name</label>
                           <input type="text" className="form-control" value={settingsForm.principal_name} onChange={e => setSettingsForm({ ...settingsForm, principal_name: e.target.value })} placeholder="e.g. Principal Stamp (JMA)" style={{ marginBottom: '16px' }} />
@@ -474,7 +498,7 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
               <div style={{ paddingTop: '24px' }}>
                 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '24px' }}>
-                  <div style={{ padding: '20px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
+                  <div style={{ minWidth: 0, padding: '20px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
                     <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem' }}>Add New Skill</h4>
                     <form onSubmit={handleSkillCreate}>
                       <div className="form-group">
@@ -506,75 +530,138 @@ const AdminSettingsTab = ({ settingsSubTab, sessions, settings, settingsForm, se
                           value={skillForm.target_section}
                           onChange={(e) => setSkillForm({ ...skillForm, target_section: e.target.value })}
                         >
+                          <option value="all">Both Sections (All Classes)</option>
                           <option value="secondary">Secondary Section (JSS / SSS)</option>
                           <option value="primary">Primary Section (Nursery / Primary)</option>
-                          <option value="all">Both Sections (All Classes)</option>
                         </select>
                       </div>
                       <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Add Skill</button>
                     </form>
                   </div>
                   
-                  <div>
-                    <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem' }}>Existing Skills</h4>
-                    <div className="table-container" style={{ margin: 0, maxHeight: '400px', overflowY: 'auto' }}>
-                      <table className="school-table" style={{ margin: 0 }}>
-                        <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
-                          <tr>
-                            <th>Skill Name</th>
-                            <th>Category</th>
-                            <th>Target Section</th>
-                            <th style={{ textAlign: 'center' }}>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {skills.length === 0 ? (
-                            <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>No skills found.</td></tr>
-                          ) : (
-                            skills.map(s => (
-                              <tr key={s.id}>
-                                <td>{s.name}</td>
-                                <td>
-                                  <span className="badge" style={{
-                                    backgroundColor: (s.category || '').toLowerCase() === 'affective' ? '#e0f2fe' : '#fef3c7',
-                                    color: (s.category || '').toLowerCase() === 'affective' ? '#075985' : '#92400e',
-                                    textTransform: 'uppercase',
-                                    fontSize: '0.72rem'
-                                  }}>
-                                    {s.category}
-                                  </span>
-                                </td>
-                                <td>
-                                  <span className="badge" style={{
-                                    backgroundColor: '#f3f4f6',
-                                    color: '#374151',
-                                    textTransform: 'capitalize',
-                                    fontSize: '0.72rem'
-                                  }}>
-                                    {s.target_section || 'Secondary'}
-                                  </span>
-                                </td>
-                                <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                                  <button 
-                                    className="btn btn-secondary" 
-                                    title="Edit" 
-                                    style={{ padding: '4px 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginRight: '5px' }} 
-                                    onClick={() => {
-                                      setSkillEditForm(s);
-                                      setShowEditSkillModal(true);
-                                    }}
-                                  >
-                                    <Pencil size={14} />
-                                  </button>
-                                  <button className="btn btn-danger" title="Delete" style={{ padding: '4px 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => handleSkillDelete(s.id, s.category)}><Trash2 size={14} /></button>
-                                </td>
+                  {(() => {
+                    const query = skillSearch.trim().toLowerCase();
+                    const allSkills = Array.isArray(skills) ? skills : [];
+                    const filteredSkills = allSkills.filter((s) => {
+                      const cat = String(s.category || '').toLowerCase();
+                      const rawSec = String(s.target_section || 'all').trim().toLowerCase();
+                      const sec = (rawSec === '' || rawSec === 'both') ? 'all' : rawSec;
+                      const matchesSearch = !query || String(s.name || '').toLowerCase().includes(query);
+                      const matchesCategory = skillCategoryFilter === 'all' || cat === skillCategoryFilter;
+                      const matchesSection = skillSectionFilter === 'all' || sec === skillSectionFilter;
+                      return matchesSearch && matchesCategory && matchesSection;
+                    });
+                    const sectionLabel = (val) => {
+                      const sec = String(val || 'all').trim().toLowerCase();
+                      if (sec === '' || sec === 'all' || sec === 'both') return 'Both Sections (All)';
+                      if (sec === 'secondary') return 'Secondary (JSS/SSS)';
+                      if (sec === 'primary') return 'Primary / Nursery';
+                      return val;
+                    };
+
+                    return (
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                          <h4 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            Existing Skills
+                            <span className="badge" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)', fontSize: '0.74rem' }}>
+                              {filteredSkills.length}{filteredSkills.length !== allSkills.length ? ` of ${allSkills.length}` : ''}
+                            </span>
+                          </h4>
+                        </div>
+                        <div className="fees-filter-row" style={{ marginBottom: '12px' }}>
+                          <input
+                            type="text"
+                            className="form-control"
+                            style={{ flex: '1 1 160px', minWidth: 0, padding: '8px 12px', fontSize: '0.84rem' }}
+                            placeholder="Search skills..."
+                            value={skillSearch}
+                            onChange={(e) => setSkillSearch(e.target.value)}
+                          />
+                          <select
+                            className="form-control"
+                            style={{ flex: '0 1 150px', minWidth: 0, padding: '8px 10px', fontSize: '0.84rem' }}
+                            value={skillCategoryFilter}
+                            onChange={(e) => setSkillCategoryFilter(e.target.value)}
+                          >
+                            <option value="all">All Categories</option>
+                            <option value="affective">Affective</option>
+                            <option value="psychomotor">Psychomotor</option>
+                          </select>
+                          <select
+                            className="form-control"
+                            style={{ flex: '0 1 160px', minWidth: 0, padding: '8px 10px', fontSize: '0.84rem' }}
+                            value={skillSectionFilter}
+                            onChange={(e) => setSkillSectionFilter(e.target.value)}
+                          >
+                            <option value="all">All Sections</option>
+                            <option value="secondary">Secondary Only</option>
+                            <option value="primary">Primary / Nursery Only</option>
+                          </select>
+                        </div>
+                        <div className="table-container fees-responsive-container" style={{ margin: 0, maxHeight: 'none' }}>
+                          <table className="school-table fees-responsive-table" style={{ margin: 0 }}>
+                            <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                              <tr>
+                                <th>Skill Name</th>
+                                <th>Category</th>
+                                <th>Target Section</th>
+                                <th style={{ textAlign: 'center' }}>Action</th>
                               </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                            </thead>
+                            <tbody>
+                              {filteredSkills.length === 0 ? (
+                                <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px' }}>{allSkills.length === 0 ? 'No skills found.' : 'No skills match your filters.'}</td></tr>
+                              ) : (
+                                filteredSkills.map(s => {
+                                  const catLower = String(s.category || '').toLowerCase();
+                                  return (
+                                    <tr key={`${catLower}-${s.id}`}>
+                                      <td data-label="Skill Name" style={{ fontWeight: '600' }}>{s.name}</td>
+                                      <td data-label="Category">
+                                        <span className="badge" style={{
+                                          backgroundColor: catLower === 'affective' ? '#e0f2fe' : '#fef3c7',
+                                          color: catLower === 'affective' ? '#075985' : '#92400e',
+                                          textTransform: 'uppercase',
+                                          fontSize: '0.72rem'
+                                        }}>
+                                          {s.category}
+                                        </span>
+                                      </td>
+                                      <td data-label="Target Section">
+                                        <span className="badge" style={{
+                                          backgroundColor: 'var(--bg-secondary)',
+                                          color: 'var(--text-secondary)',
+                                          border: '1px solid var(--border-color)',
+                                          fontSize: '0.72rem'
+                                        }}>
+                                          {sectionLabel(s.target_section)}
+                                        </span>
+                                      </td>
+                                      <td data-label="" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                        <button
+                                          className="btn btn-secondary"
+                                          title="Edit"
+                                          style={{ padding: '4px 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginRight: '5px' }}
+                                          onClick={() => {
+                                            setSkillEditForm({ ...s, original_category: catLower, target_section: (String(s.target_section || 'all').trim().toLowerCase() || 'all') });
+                                            setShowEditSkillModal(true);
+                                          }}
+                                        >
+                                          <Pencil size={14} />
+                                        </button>
+                                        <button className="btn btn-danger" title="Delete" style={{ padding: '4px 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => handleSkillDelete(s.id, s.category)}><Trash2 size={14} /></button>
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

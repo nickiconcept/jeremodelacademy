@@ -90,6 +90,7 @@ export const GlobalUIProvider = ({ children }) => {
       
       {/* Toast Container */}
       <div 
+        className="app-toast-container"
         style={{
           position: 'fixed',
           top: '24px',
@@ -129,6 +130,7 @@ const ToastItem = ({ toast, onRemove }) => {
 
   return (
     <div 
+      className="app-toast-item"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -218,7 +220,7 @@ const ConfirmModal = ({ options, onConfirm, onCancel }) => {
       zIndex: 999999, // Ensure it is above everything
       animation: 'modalFadeIn 0.2s ease-out forwards'
     }}>
-      <div className="modal-content glass-panel" style={{
+      <div className="modal-content glass-panel confirm-modal" style={{
         backgroundColor: 'var(--bg-surface, #ffffff)',
         padding: '24px',
         borderRadius: '16px',

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import api from '../utils/api';
+import PasswordInput from './PasswordInput';
 
 export default function RequiredPasswordChange({ user, onComplete, onLogout }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -34,8 +35,8 @@ export default function RequiredPasswordChange({ user, onComplete, onLogout }) {
   const accountId = user?.admission_number || user?.username || 'your account ID';
 
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'var(--bg-primary)' }}>
-      <section className="glass-panel" style={{ width: '100%', maxWidth: 460, padding: 32, background: 'var(--bg-surface)' }}>
+    <main className="onboarding-main">
+      <section className="glass-panel onboarding-card" style={{ maxWidth: 460 }}>
         <h1 style={{ marginTop: 0, color: 'var(--text-primary)' }}>Change your default password</h1>
         <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           Your initial password is your account ID (<strong>{accountId}</strong>). Change it before continuing to the portal.
@@ -44,15 +45,15 @@ export default function RequiredPasswordChange({ user, onComplete, onLogout }) {
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             Current password
-            <input className="form-control" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+            <PasswordInput autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
           </label>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             New password
-            <input className="form-control" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+            <PasswordInput autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
           </label>
           <label style={{ display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
             Confirm new password
-            <input className="form-control" type="password" autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required />
+            <PasswordInput autoComplete="new-password" minLength={8} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required />
           </label>
           <button className="btn btn-primary" type="submit" disabled={saving}>
             {saving ? 'Updating password…' : 'Change password and continue'}
