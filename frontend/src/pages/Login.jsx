@@ -14,6 +14,8 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
   const [error, setError] = useState('');
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [recoveryRequested, setRecoveryRequested] = useState(false);
+  const [failedLogoUrl, setFailedLogoUrl] = useState('');
+  const logoUrl = settings?.school_logo_url;
 
   const schoolName = settings?.landing_school_name || 'Jere Model Academy';
   const tagline = settings?.landing_tagline || 'Academic Excellence is our Priority';
@@ -104,10 +106,11 @@ export default function Login({ onLoginSuccess, onBack, settings }) {
             animation: 'fadeSlideUp 0.5s ease both',
           }}
         >
-          {settings?.school_logo_url ? (
+          {logoUrl && failedLogoUrl !== logoUrl ? (
             <img
-              src={settings.school_logo_url}
+              src={logoUrl}
               alt={`${schoolName} logo`}
+              onError={() => setFailedLogoUrl(logoUrl)}
               style={{
                 width: '96px', height: '96px', boxSizing: 'border-box',
                 borderRadius: '20px', objectFit: 'contain',

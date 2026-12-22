@@ -166,16 +166,25 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
   };
 
   const modalContent = (
-    <div className={isBulk ? "bulk-card-wrapper" : "modal-overlay"}>
-      <div className={isBulk ? "bulk-card-inner" : "modal-content glass-panel"} style={isBulk ? { backgroundColor: '#fff', color: '#000', padding: '0px' } : { maxWidth: '940px', backgroundColor: '#fff', color: '#000', padding: '24px' }}>
+    <div
+      className={isBulk ? "bulk-card-wrapper" : "modal-overlay"}
+      onClick={!isBulk && onClose ? onClose : undefined}
+    >
+      <div
+        className={isBulk ? "bulk-card-inner" : "modal-content glass-panel"}
+        onClick={!isBulk && onClose ? (e) => e.stopPropagation() : undefined}
+        style={isBulk ? { backgroundColor: '#fff', color: '#000', padding: '0px' } : { maxWidth: '940px', backgroundColor: '#fff', color: '#000', padding: '24px' }}
+      >
         
         {/* Navigation / Action bar (Hidden in bulk printing loop to avoid duplicate header bars) */}
         {!isBulk && (
           <div className="report-card-actions-bar no-print">
-            <button className="btn btn-secondary" onClick={onClose || (() => window.history.back())} style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #ccc', padding: '8px 16px', fontSize: '0.85rem' }}>
-              <ArrowLeft size={16} />
-              <span>{closeLabel ? closeLabel : onClose ? 'Back to Results' : 'Back to Dashboard'}</span>
-            </button>
+            {onClose ? (
+              <button className="btn btn-secondary" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #ccc', padding: '8px 16px', fontSize: '0.85rem' }}>
+                <ArrowLeft size={16} />
+                <span>{closeLabel || 'Back to Results'}</span>
+              </button>
+            ) : <span />}
             <div className="report-card-actions-bar__right">
               <span className="badge badge-success" style={{ padding: '6px 12px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <Award size={14} />
@@ -927,5 +936,5 @@ export default function ReportCard({ data, settings, onClose, closeLabel, isBulk
     return modalContent;
   }
   
-  return <ModalPortal>{modalContent}</ModalPortal>;
+  return <ModalPortal onClose={onClose}>{modalContent}</ModalPortal>;
 }

@@ -6,6 +6,7 @@ use App\Services\SchoolMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class FeeController extends Controller
 {
@@ -205,17 +206,29 @@ class FeeController extends Controller
 
         $validated = $request->validate([
             'invoice_id' => ['required', 'integer', 'exists:fee_invoices,id'],
-            'amount_paid' => ['required', 'numeric', 'gt:0'],
+            'amount_paid' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
             'payment_method' => ['required', 'string', 'max:80'],
+            'payment_reference' => ['nullable', 'uuid'],
         ]);
         $user = auth('api')->user();
         $invoice_id = $validated['invoice_id'];
         $amount_paid = (float) $validated['amount_paid'];
         $payment_method = $validated['payment_method'];
+        $receiptNum = 'REC-'.strtoupper($validated['payment_reference'] ?? (string) Str::uuid());
 
-        $payment = DB::transaction(function () use ($invoice_id, $amount_paid, $payment_method, $user): array {
+        $payment = DB::transaction(function () use ($invoice_id, $amount_paid, $payment_method, $user, $receiptNum): array {
             $invoice = DB::table('fee_invoices')->where('id', $invoice_id)->lockForUpdate()->first();
             abort_unless($invoice, 404, 'Invoice not found.');
+
+            $existing = DB::table('fee_receipts')->where('receipt_number', $receiptNum)->first();
+            if ($existing) {
+                abort_unless((int) $existing->invoice_id === (int) $invoice_id
+                    && (float) $existing->amount_paid === $amount_paid
+                    && $existing->payment_method === $payment_method
+                    && (int) $existing->logged_by === (int) $user->id, 409, 'This payment reference has already been used for a different payment.');
+
+                return ['student_id' => (int) $invoice->student_id, 'receipt_number' => $receiptNum, 'invoice_title' => $invoice->title, 'replayed' => true];
+            }
 
             $balance = max(0, (float) $invoice->amount_due - (float) $invoice->amount_paid);
             abort_if($amount_paid > $balance, 422, 'Payment exceeds the invoice balance.');
@@ -233,7 +246,6 @@ class FeeController extends Controller
                 'status' => $status,
             ]);
 
-            $receiptNum = 'REC-'.date('Y').'-'.mt_rand(1000, 9999);
             DB::table('fee_receipts')->insert([
                 'invoice_id' => $invoice_id,
                 'receipt_number' => $receiptNum,
@@ -241,26 +253,42 @@ class FeeController extends Controller
                 'payment_date' => date('Y-m-d'),
                 'payment_method' => $payment_method,
                 'logged_by' => $user->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
             return [
                 'student_id' => (int) $invoice->student_id,
                 'receipt_number' => $receiptNum,
                 'invoice_title' => $invoice->title,
+                'replayed' => false,
             ];
         });
 
-        app(SchoolMailer::class)->feeReceipt(
-            $payment['student_id'],
-            $payment['receipt_number'],
-            $amount_paid,
-            $payment_method,
-            $payment['invoice_title']
-        );
+        if (! $payment['replayed']) {
+            app(SchoolMailer::class)->feeReceipt(
+                $payment['student_id'],
+                $payment['receipt_number'],
+                $amount_paid,
+                $payment_method,
+                $payment['invoice_title']
+            );
+        }
+
+        $receipt = DB::table('fee_receipts as r')
+            ->join('fee_invoices as i', 'r.invoice_id', '=', 'i.id')
+            ->join('students as s', 'i.student_id', '=', 's.id')
+            ->join('users as u', 's.id', '=', 'u.id')
+            ->leftJoin('classes as c', 's.class_id', '=', 'c.id')
+            ->leftJoin('users as staff', 'r.logged_by', '=', 'staff.id')
+            ->where('r.receipt_number', $receiptNum)
+            ->select('r.*', 'i.title', 'i.amount_due as true_amount_due', 'i.amount_paid as true_amount_paid', 'i.status', 'u.full_name', 's.admission_number', 'c.name as class_name', 'staff.full_name as logged_by_name')
+            ->first();
 
         return response()->json([
             'message' => 'Payment logged successfully',
             'receipt_number' => $payment['receipt_number'],
+            'receipt' => $receipt,
         ]);
     }
 

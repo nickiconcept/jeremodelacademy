@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import ModalPortal from './ModalPortal';
 import {
   X,
   BookOpen,
@@ -100,15 +101,6 @@ export default function MobileMoreSheet({ role, isOpen, onClose, onSelectTab, on
     ];
   }
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const choose = (item) => {
@@ -117,7 +109,8 @@ export default function MobileMoreSheet({ role, isOpen, onClose, onSelectTab, on
   };
 
   return (
-    <div className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="More portal features">
+    <ModalPortal onClose={onClose}>
+      <div className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="More portal features">
       <button className="mobile-more-sheet__backdrop" type="button" onClick={onClose} aria-label="Close menu" />
       <section className="mobile-more-sheet__panel">
         <div className="mobile-more-sheet__handle" aria-hidden="true" />
@@ -149,6 +142,7 @@ export default function MobileMoreSheet({ role, isOpen, onClose, onSelectTab, on
         </div>
         <button type="button" className="mobile-more-sheet__logout" onClick={onLogout}><LogOut size={18} /> Sign Out</button>
       </section>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

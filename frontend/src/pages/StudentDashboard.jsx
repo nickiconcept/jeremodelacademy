@@ -1,3 +1,4 @@
+import ProfilePhoto from '../components/ProfilePhoto';
 import TimetableViewer from '../components/TimetableViewer';
 import React, { useState, useEffect } from 'react';
 import api, { resolvePhotoUrl } from '../utils/api';
@@ -834,9 +835,9 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: ENTER RESULT VERIFICATION PIN
           ========================================== */}
       {showPinModal && selectedTermForRC && (
-        <ModalPortal>
-        <div className="modal-overlay">
-          <div className="modal-content glass-panel admin-modal-card" style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
+        <ModalPortal onClose={() => setShowPinModal(false)}>
+        <div className="modal-overlay" onClick={() => setShowPinModal(false)}>
+          <div className="modal-content glass-panel admin-modal-card" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)', overflow: 'hidden', padding: 0 }}>
             {/* Modal Hero */}
             <div style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '28px', textAlign: 'center', color: 'white', position: 'relative' }}>
               <button className="modal-close" onClick={() => setShowPinModal(false)} style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.3)', position: 'absolute', top: '14px', right: '14px' }}>✕</button>
@@ -893,7 +894,7 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
           MODAL: RECEIPT PRINT LAYOUT
           ========================================== */}
       {activeReceipt && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setActiveReceipt(null)}>
         <div className="modal-overlay" onClick={() => setActiveReceipt(null)}>
           <div className="modal-content glass-panel receipt-modal" role="dialog" aria-modal="true" aria-label="Payment Receipt" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', padding: 0 }} onClick={(e) => e.stopPropagation()}>
             <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
@@ -1071,9 +1072,9 @@ export default function StudentDashboard({ user, settings, activeTab, subTab, on
 
       {/* PIN History Modal */}
       {showHistoryModal && historyTerm && (
-        <ModalPortal>
-        <div className="modal-overlay history-modal-overlay">
-          <div className="modal-content glass-panel history-modal" style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden', backgroundColor: 'var(--bg-surface)' }}>
+        <ModalPortal onClose={() => setShowHistoryModal(false)}>
+        <div className="modal-overlay history-modal-overlay" onClick={() => setShowHistoryModal(false)}>
+          <div className="modal-content glass-panel history-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px', width: '90%', padding: '0', overflow: 'hidden', backgroundColor: 'var(--bg-surface)' }}>
             <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)' }}>
               <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <History size={20} /> PIN Usage History

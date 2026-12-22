@@ -10,6 +10,7 @@ import RequiredStaffSignature from './components/RequiredStaffSignature';
 import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import api from './utils/api';
 import { GlobalUIProvider } from './contexts/GlobalUIContext';
+import { consumeOverlayHistoryForNavigation } from './utils/overlayHistory';
 
 const OFFLINE_SESSION_KEY = 'jma_offline_session';
 const OFFLINE_SETTINGS_KEY = 'jma_offline_settings';
@@ -175,6 +176,12 @@ function AppContent() {
       if (route && !PUBLIC_HASH_ROUTES.has(route)) {
         setActiveTab(route);
         setSubTab(sub);
+        localStorage.setItem('jma_active_tab', route);
+        if (sub) {
+          localStorage.setItem('jma_active_subtab', sub);
+        } else {
+          localStorage.removeItem('jma_active_subtab');
+        }
       } else {
         const savedTab = getSavedDashboardTab();
         const savedSub = getSavedDashboardSubTab();
@@ -207,29 +214,59 @@ function AppContent() {
   }, [user, activeTab, subTab]);
 
   const handleSelectTab = (tabId, subTabId = null) => {
+    const targetSub = subTabId || null;
+    const isSameRoute = tabId === activeTab && targetSub === (subTab || null);
+    const targetHash = targetSub ? `#/${tabId}/${targetSub}` : `#/${tabId}`;
+    const currentPortalDepth = Number(window.history.state?.__jmaPortalDepth || 0);
+    const consumedOverlay = consumeOverlayHistoryForNavigation();
+
     setActiveTab(tabId);
-    setSubTab(subTabId);
+    setSubTab(targetSub);
     localStorage.setItem('jma_active_tab', tabId);
-    if (subTabId) {
-      localStorage.setItem('jma_active_subtab', subTabId);
-      window.history.pushState(null, '', `#/${tabId}/${subTabId}`);
+    if (targetSub) {
+      localStorage.setItem('jma_active_subtab', targetSub);
     } else {
       localStorage.removeItem('jma_active_subtab');
-      window.history.pushState(null, '', `#/${tabId}`);
+    }
+
+    if (isSameRoute) {
+      if (consumedOverlay) {
+        window.history.replaceState({ __jmaPortalDepth: currentPortalDepth }, '', targetHash);
+      }
+      return;
+    }
+
+    const nextState = { __jmaPortalDepth: currentPortalDepth + 1 };
+    if (consumedOverlay) {
+      window.history.replaceState(nextState, '', targetHash);
+    } else {
+      window.history.pushState(nextState, '', targetHash);
+    }
+  };
+
+  const handleMobileBack = () => {
+    if (Number(window.history.state?.__jmaPortalDepth || 0) > 0) {
+      window.history.back();
+    } else {
+      handleSelectTab('dashboard');
     }
   };
 
   const handleEnterPortal = () => {
     setShowLogin(true);
     if (parseLocationHash().route !== 'login') {
-      window.history.pushState(null, '', '#/login');
+      window.history.pushState({ fromLanding: true }, '', '#/login');
     }
   };
 
   const handleExitLogin = () => {
     setShowLogin(false);
+    if (window.history.state?.fromLanding) {
+      window.history.back();
+      return;
+    }
     if (parseLocationHash().route === 'login') {
-      window.history.pushState(null, '', '#/home');
+      window.history.replaceState(null, '', '#/home');
     }
   };
 
@@ -579,6 +616,7 @@ function AppContent() {
       setActiveTab={setActiveTab}
       subTab={subTab}
       onSelectTab={handleSelectTab}
+      onBack={handleMobileBack}
       onLogout={handleLogout}
       settings={settings}
     >

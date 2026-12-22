@@ -1,6 +1,7 @@
+import ProfilePhoto from '../components/ProfilePhoto';
 import TimetableViewer from '../components/TimetableViewer';
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from '../components/ModalPortal';
 import api from '../utils/api';
 import ClassBroadsheet from '../components/ClassBroadsheet';
 import Toast from '../components/Toast';
@@ -897,7 +898,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
           session={settings?.active_session} 
           type="teacher"
           generationMode={settings?.remark_generation_mode || 'manual'}
-          onBack={() => setActiveSubTab('overview')} 
+          onBack={() => (onSelectTab ? onSelectTab('dashboard') : setActiveSubTab('overview'))} 
         />
       )}
       {activeSubTab === 'remarks' && !assignments.formClass && (
@@ -976,7 +977,11 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
               <button
                 className="btn no-print"
-                onClick={() => { setSelectedClassSubject(null); setActiveSubTab('overview'); }}
+                onClick={() => {
+                  setSelectedClassSubject(null);
+                  if (onSelectTab) onSelectTab('dashboard');
+                  else setActiveSubTab('overview');
+                }}
                 style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', border: '1.5px solid rgba(255,255,255,0.4)', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '1.1rem', transition: 'all 0.2s' }}
                 title="Back to overview"
               >â†</button>
@@ -1916,7 +1921,7 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}>
                               {s.passport_photo
-                                ? <img src={s.passport_photo} alt={s.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ? <ProfilePhoto src={s.passport_photo} alt={s.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 : <Users size={18} style={{ color: 'var(--text-muted)' }} />
                               }
                             </div>
@@ -1967,7 +1972,8 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
       {/* ==========================================
           MY STUDENTS â€” REGISTER MODAL
           ========================================== */}
-      {showStudentModal && assignments.formClass && createPortal(
+      {showStudentModal && assignments.formClass && (
+        <ModalPortal onClose={() => setShowStudentModal(false)}>
         <div className="modal-overlay registration-modal-overlay">
           <div className="modal-content glass-panel registration-modal student-registration-modal" style={{ backgroundColor: 'var(--bg-surface)', maxWidth: '540px', width: '95%' }}>
             <div className="registration-modal__header">
@@ -2131,8 +2137,8 @@ export default function TeacherDashboard({ user, settings, activeTab, subTab, on
               </div>
             </form>
           </div>
-        </div>,
-        document.body
+        </div>
+        </ModalPortal>
       )}
 
       {/* ==========================================

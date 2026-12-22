@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Log;
 
 class TeacherController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $this->requireAdmin();
 
-        $teachers = DB::table('users')
+        $query = DB::table('users')
             ->leftJoin('teachers', 'users.id', '=', 'teachers.id')
             ->where('users.role', 'teacher')
             ->select(
@@ -21,8 +21,12 @@ class TeacherController extends Controller
                 'teachers.signature as digital_signature', 'teachers.signature',
                 'teachers.phone_number', 'teachers.date_of_birth', 'teachers.qualification', 'teachers.discipline', 'teachers.employment_category'
             )
-            ->orderBy('users.full_name')
-            ->get();
+            ->orderBy('users.full_name');
+
+        if ($request->boolean('summary')) {
+            $query->select(array_values(array_filter($query->columns, fn ($column) => ! in_array($column, ['users.passport_photo', 'teachers.signature as digital_signature', 'teachers.signature'], true))));
+        }
+        $teachers = $query->get();
 
         return response()->json($teachers);
     }
@@ -39,6 +43,14 @@ class TeacherController extends Controller
         if (! $teacher) {
             return response()->json(['error' => 'Teacher not found'], 404);
         }
+
+        $profile = DB::table('users')->where('id', $id)->first(['full_name', 'username', 'email', 'passport_photo']);
+        if ($profile) {
+            foreach ((array) $profile as $key => $value) {
+                $teacher->{$key} = $value;
+            }
+        }
+        $teacher->digital_signature = $teacher->signature;
 
         return response()->json($teacher);
     }

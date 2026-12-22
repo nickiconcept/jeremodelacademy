@@ -1,5 +1,6 @@
+import ProfilePhoto from './ProfilePhoto';
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import ModalPortal from './ModalPortal';
 import api from '../utils/api';
 import { ArrowLeft, Edit2, X, Download } from 'lucide-react';
 import html2pdf from 'html2pdf.js';
@@ -94,9 +95,10 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  return createPortal(
-    <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)' }}>
+  return (
+    <ModalPortal onClose={onClose}>
+    <div className="modal-overlay" onClick={() => { if (!isEditing && !loading) onClose(); }}>
+      <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close no-print" onClick={onClose} style={{ display: 'flex', alignItems: 'center' }}>
           <X size={20} />
         </button>
@@ -129,7 +131,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
             <div className="profile-modal__split" style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
               <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {displayPhoto ? (
-                  <img src={displayPhoto} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
+                  <ProfilePhoto src={displayPhoto} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
                   <div style={{ width: '150px', height: '150px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: '2rem', color: '#94a3b8' }}>
                     👤
@@ -170,7 +172,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
             <form className="profile-modal__split" onSubmit={handleSave} style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
               <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {formData.passport_photo ? (
-                  <img src={formData.passport_photo} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
+                  <ProfilePhoto src={formData.passport_photo} alt="Student" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
                   <div style={{ width: '150px', height: '150px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: '2rem', color: '#94a3b8' }}>👤</div>
                 )}
@@ -385,7 +387,7 @@ export default function StudentRegistrationForm({ student, onClose, onUpdate, cl
         </div>
 
       </div>
-    </div>,
-    document.body
+    </div>
+    </ModalPortal>
   );
 }

@@ -1,0 +1,8 @@
+.profile-photo-trigger { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; vertical-align: middle; max-width: 100%; }
+.profile-photo-trigger:focus-visible { outline: 3px solid var(--primary, #2563eb); outline-offset: 3px; }
+.profile-photo-dialog { position: fixed; inset: 0; margin: auto; padding: 48px 16px 16px; border: 0; border-radius: 14px; width: max-content; max-width: 94vw; max-height: 94dvh; background: #111827; color: white; overflow: auto; }
+.profile-photo-dialog::backdrop { background: rgba(0, 0, 0, .8); }
+.profile-photo-dialog > img { display: block; max-width: min(85vw, 900px); max-height: 78dvh; width: auto; height: auto; object-fit: contain; margin: auto; }
+.profile-photo-close { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: white; cursor: pointer; }
+.profile-photo-close:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media print { .profile-photo-dialog { display: none !important; } }

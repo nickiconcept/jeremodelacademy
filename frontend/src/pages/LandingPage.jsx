@@ -238,25 +238,17 @@ export default function LandingPage({ settings, onEnterPortal }) {
     return () => window.clearInterval(interval);
   }, [slides]);
 
-  // Modal Escape key, focus management & scroll lock
+  // Modal focus restoration (Escape key, history & scroll lock are handled by ModalPortal)
   useEffect(() => {
     if (!selectedEvent) return undefined;
     lastFocusedBeforeModalRef.current = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
       modalCloseBtnRef.current?.focus();
     }, 0);
 
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setSelectedEvent(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
       if (lastFocusedBeforeModalRef.current && typeof lastFocusedBeforeModalRef.current.focus === 'function') {
         lastFocusedBeforeModalRef.current.focus();
       }
@@ -1037,7 +1029,7 @@ export default function LandingPage({ settings, onEnterPortal }) {
 
       {/* ── KEYBOARD-ACCESSIBLE EVENT READER MODAL ── */}
       {selectedEvent && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setSelectedEvent(null)}>
           <div className={styles.modalOverlay} onClick={() => setSelectedEvent(null)}>
             <div
               role="dialog"

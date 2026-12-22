@@ -2,12 +2,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import Sidebar from './Sidebar';
 import MobileBottomNav from './MobileBottomNav';
 import MobileMoreSheet from './MobileMoreSheet';
+import ModalPortal from './ModalPortal';
 import OfflineSyncControl from './OfflineSyncControl';
 import PasswordInput from './PasswordInput';
 import api, { resolvePhotoUrl } from '../utils/api';
 import { Sun, Moon, User, LogOut, ShieldAlert, Bell, ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function DashboardLayout({ children, user, activeTab, setActiveTab, subTab, onSelectTab, onLogout, settings }) {
+export default function DashboardLayout({ children, user, activeTab, setActiveTab, subTab, onSelectTab, onBack, onLogout, settings }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('jma_sidebar_collapsed') === 'true');
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
@@ -22,11 +23,11 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
     return () => window.clearInterval(timer);
   }, []);
 
-  // Fix: Scroll to top only when the main activeTab changes to prevent the SPA scroll-state bug
+  // Fix: Scroll to top when activeTab or subTab changes to prevent SPA scroll-state bleed
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [activeTab]);
+  }, [activeTab, subTab]);
 
 
   // Password fields
@@ -39,6 +40,15 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
   const toggleTheme = () => {
     const dark = document.body.classList.toggle('dark');
     setIsDark(dark);
+  };
+
+  const closeProfileModal = () => {
+    setShowProfileModal(false);
+    setPasswordError('');
+    setPasswordSuccess('');
+    setOldPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
   };
 
   const handlePasswordChange = async (e) => {
@@ -89,6 +99,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
     remarks: 'Manage Remarks',
     schemes: 'Scheme of Work', results: 'My Results', fees: user.role === 'student' ? 'Fees & Payments' : 'School Fees',
     rules: 'School Rules', 'student-results': 'Student Results', settings: 'Settings', logs: 'Activity Logs',
+    system_admins: 'System Admins',
   };
   const pageTitle = pageTitles[activeTab] || 'Dashboard';
   const greeting = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening';
@@ -145,6 +156,17 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
         >
           {/* School identity and a clear, personal welcome. */}
           <div className="dashboard-header__identity">
+            {activeTab !== 'dashboard' && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon mobile-only dashboard-mobile-back"
+                onClick={onBack || (() => handleSidebarSelectTab('dashboard'))}
+                aria-label="Go back"
+                title="Go back"
+              >
+                <ChevronLeft size={18} />
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary btn-icon desktop-only dashboard-sidebar-toggle"
@@ -310,18 +332,12 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
 
       {/* ── User Profile Modal ── */}
       {showProfileModal && (
-        <div className="modal-overlay no-print">
-          <div className="modal-content glass-panel" style={{ maxWidth: '500px', backgroundColor: 'var(--bg-surface)' }}>
+        <ModalPortal onClose={closeProfileModal}>
+        <div className="modal-overlay no-print" onClick={closeProfileModal}>
+          <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px', backgroundColor: 'var(--bg-surface)' }}>
             <button
               className="modal-close"
-              onClick={() => {
-                setShowProfileModal(false);
-                setPasswordError('');
-                setPasswordSuccess('');
-                setOldPassword('');
-                setNewPassword('');
-                setConfirmPassword('');
-              }}
+              onClick={closeProfileModal}
             >✕</button>
 
             {/* Avatar + Name */}
@@ -441,6 +457,7 @@ export default function DashboardLayout({ children, user, activeTab, setActiveTa
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -70,9 +70,9 @@ export default function PrintPinCards({ pins, settings, onClose }) {
   };
 
   return (
-    <ModalPortal>
-      <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '900px', padding: '24px', backgroundColor: 'var(--bg-surface)' }}>
+    <ModalPortal onClose={onClose}>
+      <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '900px', padding: '24px', backgroundColor: 'var(--bg-surface)' }}>
         {/* Non-Printable Header */}
         <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '24px' }}>
           <button className="btn btn-secondary" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

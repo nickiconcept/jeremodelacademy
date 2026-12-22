@@ -1,5 +1,5 @@
+import ProfilePhoto from '../components/ProfilePhoto';
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import html2pdf from 'html2pdf.js';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import api from '../utils/api';
@@ -263,6 +263,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [studentsSubTab, setStudentsSubTab] = useState('list');
   const [showGraduatesModal, setShowGraduatesModal] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [dashboardLoadError, setDashboardLoadError] = useState('');
   const [isGeneratingFees, setIsGeneratingFees] = useState(false);
 
   // PDF export refs
@@ -598,6 +599,11 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   const [paymentReportCategoryFilter, setPaymentReportCategoryFilter] = useState('');
   const [selectedStudentForHistory, setSelectedStudentForHistory] = useState(null);
   const [studentHistoryData, setStudentHistoryData] = useState({ invoices: [], receipts: [] });
+  const [studentHistoryError, setStudentHistoryError] = useState('');
+  const studentHistoryRequest = useRef(0);
+  const paymentInFlight = useRef(false);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
   const [loadingStudentHistory, setLoadingStudentHistory] = useState(false);
 
   // Admin Result Progress Tracker
@@ -853,15 +859,21 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   };
 
   const handleOpenStudentPaymentHistory = async (studentId, studentInfo = {}) => {
+    const requestId = ++studentHistoryRequest.current;
     const matchedStudent = students.find((s) => String(s.id) === String(studentId));
     const cachedPhoto = studentInfo.passport_photo || matchedStudent?.passport_photo || studentPhotos[studentId] || '';
     const baseInfo = studentInfo.student_id
       ? { ...studentInfo, passport_photo: cachedPhoto }
       : { student_id: studentId, ...studentInfo, passport_photo: cachedPhoto };
     setSelectedStudentForHistory(baseInfo);
+    setStudentHistoryData({ invoices: [], receipts: [] });
+    setStudentHistoryError('');
+    setModalInvoicePage(1);
+    setModalReceiptPage(1);
     setLoadingStudentHistory(true);
     try {
       const data = await api.getStudentFees(studentId);
+      if (requestId !== studentHistoryRequest.current) return;
       setStudentHistoryData(data);
       if (!cachedPhoto && (matchedStudent?.has_passport_photo || studentInfo.has_passport_photo)) {
         api.getStudentPhotos([studentId])
@@ -878,9 +890,11 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           .catch(() => {});
       }
     } catch (err) {
-      setErrorMsg('Failed to load student payment history: ' + err.message);
+      if (requestId === studentHistoryRequest.current) {
+        setStudentHistoryError('Failed to load student payment history: ' + err.message);
+      }
     } finally {
-      setLoadingStudentHistory(false);
+      if (requestId === studentHistoryRequest.current) setLoadingStudentHistory(false);
     }
   };
 
@@ -910,6 +924,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   };
 
   const loadAllData = async () => {
+    setDashboardLoadError('');
     try {
       const [studList, teachList, clsList, subList, csList, pinList, skillsList] = await Promise.all([
         api.getStudents(),
@@ -937,6 +952,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
         loadAdminResultProgress()
       ]);
     } catch (err) {
+      setDashboardLoadError('The server did not finish loading school data. Please retry. If this continues, the hosting server needs checking.');
       setErrorMsg('Failed to sync school database: ' + err.message);
     } finally {
       setIsInitialLoad(false);
@@ -1300,29 +1316,62 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
   const handleLogPayment = async (e) => {
     e.preventDefault();
+    if (paymentInFlight.current) return;
+    setPaymentError('');
     const invoice = studentHistoryData?.invoices?.find(inv => inv.id === payForm.invoice_id);
     if (invoice) {
-      if (invoice.status === 'Paid' || Number(invoice.amount_paid) >= Number(invoice.amount_due)) {
-        setErrorMsg('This invoice has already been fully paid.');
+      if (invoice.status === 'paid' || Number(invoice.amount_paid) >= Number(invoice.amount_due)) {
+        setPaymentError('This invoice has already been fully paid.');
         return;
       }
       if (Number(invoice.amount_paid) + Number(payForm.amount_paid) > Number(invoice.amount_due)) {
-        setErrorMsg(`Payment exceeds the balance. Remaining balance is ₦${Number(invoice.amount_due) - Number(invoice.amount_paid)}`);
+        setPaymentError(`Payment exceeds the balance. Remaining balance is ₦${Number(invoice.amount_due) - Number(invoice.amount_paid)}`);
         return;
       }
     }
+    paymentInFlight.current = true;
+    setSavingPayment(true);
     try {
       const res = await api.logFeePayment({
         invoice_id: payForm.invoice_id,
         amount_paid: payForm.amount_paid,
-        payment_method: payForm.payment_method
+        payment_method: payForm.payment_method,
+        payment_reference: payForm.payment_reference
       });
       setNotify(`Payment Logged successfully! Receipt generated: ${res.receipt_number}`);
       setShowPayModal(false);
+      if (res.receipt) setSelectedReceipt(res.receipt);
+      if (invoice && res.receipt) {
+        setStudentHistoryData(prev => ({
+          invoices: prev.invoices.map(item => item.id === invoice.id ? { ...item, amount_paid: Number(res.receipt.true_amount_paid), status: res.receipt.status } : item),
+          receipts: [...prev.receipts.filter(item => item.receipt_number !== res.receipt_number), res.receipt]
+        }));
+      }
       loadAllData();
     } catch (err) {
-      setErrorMsg(err.message);
+      setPaymentError(err.message);
+    } finally {
+      paymentInFlight.current = false;
+      setSavingPayment(false);
     }
+  };
+
+  const printPaymentReceipt = async () => {
+    if (!receiptSlipRef.current) return;
+    const frame = document.createElement('iframe');
+    frame.title = 'Print payment receipt';
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;';
+    document.body.appendChild(frame);
+    const printDocument = frame.contentDocument;
+    const style = printDocument.createElement('style');
+    style.textContent = ':root { --primary: #1d4ed8; } body { margin: 20px; } @page { margin: 12mm; }';
+    printDocument.head.appendChild(style);
+    printDocument.body.appendChild(printDocument.importNode(receiptSlipRef.current, true));
+    await Promise.all(Array.from(printDocument.images, img => img.decode().catch(() => {})));
+    frame.contentWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+    setTimeout(() => frame.remove(), 60000);
   };
 
   const cardAvailable = p => !p.issued_to_student_id && !p.student_id && Number(p.usage_count) === 0 && p.status === 'active';
@@ -1953,6 +2002,13 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
   }, [activeSubTab, resultsSubTab, adminGradesClass, adminGradesSubject, settings.active_term, settings.active_session]);
 
   if (isInitialLoad) return <LoadingSpinner />;
+  if (dashboardLoadError) return (
+    <div className="glass-panel" role="alert" style={{ padding: '32px', textAlign: 'center' }}>
+      <h2>Unable to load dashboard data</h2>
+      <p>{dashboardLoadError}</p>
+      <button className="btn btn-primary" onClick={() => { setIsInitialLoad(true); loadAllData(); }}>Retry loading</button>
+    </div>
+  );
 
   return (
     <>
@@ -2567,7 +2623,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         <tr key={idx}>
                           <td>
                             <div style={{ width: '40px', height: '40px', borderRadius: '50%', overflow: 'hidden', backgroundColor: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyItems: 'center' }}>
-                              {teach.passport_photo ? <img src={teach.passport_photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : teach.full_name.charAt(0)}
+                              {teach.passport_photo ? <ProfilePhoto src={teach.passport_photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : teach.full_name.charAt(0)}
                             </div>
                           </td>
                           <td style={{ fontWeight: '600' }}>
@@ -4192,7 +4248,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 currentSession={settings?.active_session}
                 settings={settings}
                 isStandalonePage={true}
-                onBack={() => setActiveSubTab('overview')}
+                onBack={() => (onSelectTab ? onSelectTab('dashboard') : setActiveSubTab('overview'))}
               />
             )}
 
@@ -4227,6 +4283,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       if (adminBroadsheetClassId) {
                         setAdminBroadsheetClassId('');
                         setAdminBroadsheetData(null);
+                      } else if (onSelectTab) {
+                        onSelectTab('dashboard');
                       } else {
                         setActiveSubTab('overview');
                       }
@@ -4630,7 +4688,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                       </p>
                     </div>
                   </div>
-                  <button className="btn btn-secondary" onClick={() => setActiveSubTab('overview')} style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', borderRadius: '20px' }}>
+                  <button className="btn btn-secondary" onClick={() => (onSelectTab ? onSelectTab('dashboard') : setActiveSubTab('overview'))} style={{ padding: '8px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid rgba(255,255,255,0.4)', backgroundColor: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(5px)', color: 'white', borderRadius: '20px' }}>
                     <ArrowLeft size={16} /> Back to Dashboard
                   </button>
                 </div>
@@ -4882,7 +4940,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     session={settings?.active_session || '2026/2027'}
                     type={adminRemarksType}
                     generationMode={settings?.remark_generation_mode || 'manual'}
-                    onBack={() => setActiveSubTab('overview')}
+                    onBack={() => (onSelectTab ? onSelectTab('dashboard') : setActiveSubTab('overview'))}
                   />
                 ) : (
                   <div className="glass-panel" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-surface)' }}>
@@ -5232,9 +5290,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: EDIT SKILL
           ======================================================= */}
         {showEditSkillModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel teacher-registration-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowEditSkillModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowEditSkillModal(false)}>
+            <div className="modal-content glass-panel teacher-registration-modal" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSkillModal(false)}>×</button>
               <h3 style={{ paddingRight: '40px' }}>Edit Behavioral Skill</h3>
               <form onSubmit={handleEditSkillSubmit} style={{ marginTop: '20px' }}>
@@ -5283,7 +5341,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: TEACHER PERMISSIONS
           ======================================================= */}
         {showPermissionsModal && selectedTeacherForPermissions && (
-          <ModalPortal>
+          <ModalPortal onClose={() => setShowPermissionsModal(false)}>
           <div className="modal-overlay" onClick={() => setShowPermissionsModal(false)}>
             <div className="modal-content glass-panel" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', padding: '30px', backgroundColor: 'var(--bg-surface)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
@@ -5365,7 +5423,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           />
         )}
 
-        {showStudentModal && createPortal(
+        {showStudentModal && (
+          <ModalPortal onClose={() => setShowStudentModal(false)}>
           <div className="modal-overlay registration-modal-overlay">
             <div className="modal-content glass-panel registration-modal student-registration-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <div className="registration-modal__header">
@@ -5580,14 +5639,15 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '10px' }}>Save Student</button>
               </form>
             </div>
-          </div>,
-          document.body
+          </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: TEACHER REGISTRATION FORM
           ======================================================= */}
-        {showTeacherModal && createPortal(
+        {showTeacherModal && (
+          <ModalPortal onClose={() => setShowTeacherModal(false)}>
           <div className="modal-overlay registration-modal-overlay">
             <div className="modal-content glass-panel registration-modal teacher-registration-modal" style={{ backgroundColor: 'var(--bg-surface)' }}>
               <div className="registration-modal__header">
@@ -5753,17 +5813,17 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '10px' }}>Save Teacher</button>
               </form>
             </div>
-          </div>,
-          document.body
+          </div>
+          </ModalPortal>
         )}
 
         {/* =======================================================
           MODAL: CREATE CLASS
           ======================================================= */}
         {showClassModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowClassModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowClassModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Create Class</h3>
               <form onSubmit={handleClassCreate} style={{ marginTop: '20px' }}>
@@ -5791,9 +5851,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: ADD SUBJECT
           ======================================================= */}
         {showSubjectModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowSubjectModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowSubjectModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSubjectModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Add Subject</h3>
               <form onSubmit={handleSubjectCreate} style={{ marginTop: '20px' }}>
@@ -5812,9 +5872,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: MANAGE CLASS SUBJECTS
           ======================================================= */}
         {showClassSubjectsModal && selectedClassForSubjects && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowClassSubjectsModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowClassSubjectsModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowClassSubjectsModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Manage Subjects for {selectedClassForSubjects.name}</h3>
               <form onSubmit={handleSyncClassSubjects} style={{ marginTop: '20px' }}>
@@ -5850,9 +5910,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: MANAGE TIER SUBJECTS
           ======================================================= */}
         {showTierSubjectsModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowTierSubjectsModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowTierSubjectsModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowTierSubjectsModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Manage Core Tier Subjects</h3>
               <form onSubmit={handleSyncTierSubjects} style={{ marginTop: '20px' }}>
@@ -5901,9 +5961,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: MANAGE CLASS SUBJECTS (GLOBAL)
           ======================================================= */}
         {showGlobalClassSubjectsModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowGlobalClassSubjectsModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowGlobalClassSubjectsModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowGlobalClassSubjectsModal(false)}>×</button>
               <h3 style={{ paddingRight: '40px' }}>Manage Class Subjects</h3>
               <form onSubmit={handleSyncGlobalClassSubjects} style={{ marginTop: '20px' }}>
@@ -5961,9 +6021,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: MAP SUBJECT TEACHER
           ======================================================= */}
         {showAssignModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowAssignModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowAssignModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowAssignModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Assign Teacher to Class</h3>
               <form onSubmit={handleAssignTeacher} style={{ marginTop: '20px' }}>
@@ -6033,7 +6093,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: POST TERMLY FEE
           ======================================================= */}
         {showFeeModal && (
-          <ModalPortal>
+          <ModalPortal onClose={() => setShowFeeModal(false)}>
           <div className="modal-overlay" onClick={() => setShowFeeModal(false)}>
             <div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Bill Students" style={{ backgroundColor: 'var(--bg-surface)' }} onClick={(e) => e.stopPropagation()}>
               <button type="button" className="modal-close" aria-label="Close bill students modal" onClick={() => setShowFeeModal(false)}>✕</button>
@@ -6107,10 +6167,10 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: LOG OFFLINE CASH PAYMENT
           ======================================================= */}
         {showPayModal && (
-          <ModalPortal>
-          <div className="modal-overlay" onClick={() => setShowPayModal(false)}>
+          <ModalPortal onClose={() => !savingPayment && setShowPayModal(false)}>
+          <div className="modal-overlay modal-overlay--nested" onClick={() => !savingPayment && setShowPayModal(false)}>
             <div className="modal-content glass-panel payment-modal" role="dialog" aria-modal="true" aria-label="Record Fee Payment" style={{ backgroundColor: 'var(--bg-surface)' }} onClick={(e) => e.stopPropagation()}>
-              <button type="button" className="modal-close" aria-label="Close payment modal" onClick={() => setShowPayModal(false)}>✕</button>
+              <button type="button" className="modal-close" aria-label="Close payment modal" disabled={savingPayment} onClick={() => setShowPayModal(false)}>✕</button>
               <div className="payment-modal__heading">
                 <div className="payment-modal__icon">
                   <CreditCard size={24} />
@@ -6123,10 +6183,12 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
               </div>
 
               <form onSubmit={handleLogPayment}>
+                {paymentError && <div className="alert alert-danger" role="alert">{paymentError}</div>}
+                <fieldset disabled={savingPayment} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 {(() => {
                   const inv = studentHistoryData?.invoices?.find(i => i.id === payForm.invoice_id) || {};
-                  const totalDue = inv.amount_due || 0;
-                  const totalPaid = inv.amount_paid || 0;
+                  const totalDue = Number(inv.amount_due || 0);
+                  const totalPaid = Number(inv.amount_paid || 0);
                   const rem = totalDue - totalPaid;
                   return (
                     <>
@@ -6163,7 +6225,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                           className="form-control payment-modal__amount-input"
                           value={payForm.amount_paid}
                           onChange={(e) => setPayForm({ ...payForm, amount_paid: e.target.value })}
-                          min="1"
+                          min="0.01"
+                          step="0.01"
                           max={rem}
                           required
                         />
@@ -6182,8 +6245,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
 
                 <button type="submit" className="btn btn-primary payment-modal__submit">
-                  <CheckCircle size={18} /> Record Payment & Print Receipt
+                  <CheckCircle size={18} /> {savingPayment ? 'Recording Payment…' : 'Record Payment & View Receipt'}
                 </button>
+                </fieldset>
               </form>
             </div>
           </div>
@@ -6223,9 +6287,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: CREATE ACADEMIC SESSION
           ======================================================= */}
         {showSessionModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowSessionModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowSessionModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowSessionModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Create Academic Session</h3>
               <form onSubmit={handleCreateSession} style={{ marginTop: '20px' }}>
@@ -6251,9 +6315,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: EDIT CLASS DETAILS
           ======================================================= */}
         {showEditClassModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowEditClassModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowEditClassModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditClassModal(false)}>&times;</button>
               <h3 style={{ paddingRight: '40px' }}>Edit Class Details</h3>
               <form onSubmit={handleEditClassSubmit} style={{ marginTop: '20px' }}>
@@ -6291,9 +6355,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: EDIT SUBJECT DETAILS
           ======================================================= */}
         {showEditSubjectModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowEditSubjectModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowEditSubjectModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditSubjectModal(false)}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>Edit Subject Details</h3>
               <form onSubmit={handleEditSubjectSubmit} style={{ marginTop: '20px' }}>
@@ -6321,9 +6385,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: EDIT CUSTOM INVOICE
           ======================================================= */}
         {showEditCustomInvoiceModal && editingCustomInvoice && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => setShowEditCustomInvoiceModal(false)}>
+          <div className="modal-overlay" onClick={() => setShowEditCustomInvoiceModal(false)}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => setShowEditCustomInvoiceModal(false)}>×</button>
               <h3 style={{ paddingRight: '40px' }}>Edit Custom Invoice Group</h3>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>This updates the invoice for all {editingCustomInvoice.assigned_students} students assigned to it.</p>
@@ -6383,9 +6447,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: ADD / EDIT FEE STRUCTURE
           ======================================================= */}
         {showFeeStructureModal && (
-          <ModalPortal>
-          <div className="modal-overlay">
-            <div className="modal-content glass-panel" style={{ backgroundColor: 'var(--bg-surface)' }}>
+          <ModalPortal onClose={() => { setShowFeeStructureModal(false); setEditingFeeStructure(null); }}>
+          <div className="modal-overlay" onClick={() => { setShowFeeStructureModal(false); setEditingFeeStructure(null); }}>
+            <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)' }}>
               <button className="modal-close" onClick={() => { setShowFeeStructureModal(false); setEditingFeeStructure(null); }}>✕</button>
               <h3 style={{ paddingRight: '40px' }}>{editingFeeStructure ? '✏️ Edit Fee Structure' : '➕ Add Fee Structure'}</h3>
               <form onSubmit={handleCreateFeeStructure} style={{ marginTop: '20px' }}>
@@ -6437,22 +6501,20 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: STUDENT PAYMENT HISTORY & RECEIPTS LOG
           ======================================================= */}
         {selectedStudentForHistory && (
-          <ModalPortal>
+          <ModalPortal onClose={() => setSelectedStudentForHistory(null)}>
           <div className="modal-overlay" onClick={() => setSelectedStudentForHistory(null)}>
-            <div className="modal-content glass-panel student-ledger-modal" role="dialog" aria-modal="true" aria-label="Student Payment Ledger" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)', padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-              <button type="button" className="modal-close no-print" aria-label="Close payment ledger" style={{ top: '15px', right: '15px', backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', backdropFilter: 'blur(5px)' }} onClick={() => setSelectedStudentForHistory(null)}>✕</button>
-
+            <div className="modal-content glass-panel student-ledger-modal" role="dialog" aria-modal="true" aria-label="Student Payment Ledger" style={{ maxWidth: '880px', backgroundColor: 'var(--bg-surface)', padding: 0 }} onClick={(e) => e.stopPropagation()}>
               {/* Header */}
               <div className="student-ledger-modal__header">
                 {selectedStudentForHistory.passport_photo ? (
-                  <img src={selectedStudentForHistory.passport_photo} alt="Student Avatar" className="student-ledger-modal__avatar" style={{ borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.8)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }} />
+                  <ProfilePhoto src={selectedStudentForHistory.passport_photo} alt="Student Avatar" className="student-ledger-modal__avatar" style={{ borderRadius: '50%', objectFit: 'cover', border: '3px solid rgba(255,255,255,0.8)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }} />
                 ) : (
                   <div className="student-ledger-modal__avatar" style={{ borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' }}>
                     💳
                   </div>
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', letterSpacing: '0.5px', overflowWrap: 'anywhere' }}>Student Payment Ledger — {selectedStudentForHistory.full_name}</h3>
+                  <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: '700', letterSpacing: '0.3px', overflowWrap: 'anywhere' }}>Student Payment Ledger — {selectedStudentForHistory.full_name}</h3>
                   <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.85rem', margin: '8px 0 0 0', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span><CalendarCheck size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /> {settings?.active_term || '3rd Term'} ({settings?.active_session || '2026/2027'})</span>
                     <span><Lock size={14} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /> {selectedStudentForHistory.admission_number}</span>
@@ -6460,10 +6522,18 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                     {selectedStudentForHistory.parent_phone && <span>📞 <strong>{selectedStudentForHistory.parent_phone}</strong></span>}
                   </p>
                 </div>
+                <button type="button" className="modal-close no-print student-ledger-modal__close" aria-label="Close payment ledger" style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white', backdropFilter: 'blur(5px)', borderColor: 'rgba(255,255,255,0.3)' }} onClick={() => setSelectedStudentForHistory(null)}>✕</button>
               </div>
+
+              <div className="student-ledger-modal__body">
 
               {loadingStudentHistory ? (
                 <p style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Loading student payment ledger...</p>
+              ) : studentHistoryError ? (
+                <div role="alert" className="alert alert-danger">
+                  <p>{studentHistoryError}</p>
+                  <button type="button" className="btn btn-secondary" onClick={() => handleOpenStudentPaymentHistory(selectedStudentForHistory.student_id, selectedStudentForHistory)}>Retry</button>
+                </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', fontSize: '0.82rem' }}>
 
@@ -6471,8 +6541,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                   {(() => {
                     const invs = studentHistoryData.invoices || [];
                     const recs = studentHistoryData.receipts || [];
-                    const totalBilled = invs.reduce((sum, i) => sum + (i.amount_due || 0), 0);
-                    const totalPaid = invs.reduce((sum, i) => sum + (i.amount_paid || 0), 0);
+                    const totalBilled = invs.reduce((sum, i) => sum + Number(i.amount_due || 0), 0);
+                    const totalPaid = invs.reduce((sum, i) => sum + Number(i.amount_paid || 0), 0);
                     const balanceOwed = Math.max(0, totalBilled - totalPaid);
 
                     return (
@@ -6542,8 +6612,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                             </div>
                           )}
 
-                          <div className="table-container fees-responsive-container" style={{ margin: 0, display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
-                            <table className="school-table fees-responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
+                          <div className="table-container fees-responsive-container student-ledger-table-wrap" style={{ margin: 0 }}>
+                            <table className="school-table fees-responsive-table" style={{ fontSize: '0.85rem' }}>
                               <thead style={{ backgroundColor: 'var(--bg-secondary)', position: 'sticky', top: 0, zIndex: 1 }}>
                                 <tr>
                                   <th style={{ padding: '12px 15px', textAlign: 'left', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Fee Title</th>
@@ -6574,15 +6644,15 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                           )}
                                         </td>
                                         <td data-label="Term & Session" style={{ padding: '14px 15px' }}>
-                                          <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', justifyContent: 'flex-end' }}>
+                                          <div className="student-ledger-term-cell">
                                             <span className="badge" style={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontSize: '0.7rem' }}>
                                               {inv.term && inv.academic_year ? inv.term + ' (' + inv.academic_year + ')' : 'Needs term/session classification'}
                                             </span>
                                             <button className="btn btn-secondary no-print" style={{ padding: '4px 10px', fontSize: '0.72rem', minHeight: '30px' }} onClick={() => setInvoicePeriod({ id: inv.id, term: inv.term || '', academic_year: inv.academic_year || '' })}>Set term/session</button>
                                           </div>
                                         </td>
-                                        <td data-label="Total Fees" style={{ padding: '14px 15px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{inv.amount_due.toLocaleString()}</td>
-                                        <td data-label="Paid" style={{ padding: '14px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{inv.amount_paid.toLocaleString()}</td>
+                                        <td data-label="Total Fees" style={{ padding: '14px 15px', textAlign: 'right', fontWeight: '700', color: 'var(--text-primary)' }}>₦{Number(inv.amount_due).toLocaleString()}</td>
+                                        <td data-label="Paid" style={{ padding: '14px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{Number(inv.amount_paid).toLocaleString()}</td>
                                         <td data-label="Debt" style={{ padding: '14px 15px', textAlign: 'right', color: rem > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: '700' }}>
                                           ₦{rem.toLocaleString()}
                                         </td>
@@ -6596,8 +6666,9 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                               className="btn btn-primary"
                                               style={{ padding: '6px 16px', fontSize: '0.75rem', borderRadius: '20px', boxShadow: '0 2px 8px rgba(59, 130, 246, 0.4)', fontWeight: '600' }}
                                               onClick={() => {
-                                                setSelectedStudentForHistory(null);
+                                                setPaymentError('');
                                                 setPayForm({
+                                                  payment_reference: crypto.randomUUID(),
                                                   invoice_id: inv.id,
                                                   amount_paid: inv.amount_due - inv.amount_paid,
                                                   payment_method: 'Cash',
@@ -6630,8 +6701,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                         {/* Section 2: Payment Receipts History */}
                         <div style={{ marginTop: '20px' }}>
                           <h4 style={{ fontSize: '1.05rem', margin: '0 0 12px 0', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}><History size={20} color="var(--primary)" /> Payment Receipts History</h4>
-                          <div className="table-container fees-responsive-container" style={{ margin: 0, display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-md)', boxShadow: '0 2px 10px rgba(0,0,0,0.03)', border: '1px solid var(--border-color)' }}>
-                            <table className="school-table fees-responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', flex: 1 }}>
+                          <div className="table-container fees-responsive-container student-ledger-table-wrap" style={{ margin: 0 }}>
+                            <table className="school-table fees-responsive-table" style={{ fontSize: '0.85rem' }}>
                               <thead style={{ backgroundColor: 'var(--bg-secondary)', position: 'sticky', top: 0, zIndex: 1 }}>
                                 <tr>
                                   <th style={{ padding: '12px 15px', textAlign: 'left', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Receipt #</th>
@@ -6650,10 +6721,10 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                   }
                                   return paginatedRecs.map((rec, idx) => (
                                     <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                                      <td data-label="Receipt #" style={{ padding: '12px 15px' }}><code style={{ fontSize: '0.75rem', padding: '5px 8px', borderRadius: '4px', backgroundColor: 'var(--bg-surface)' }}>{rec.receipt_number}</code></td>
+                                      <td data-label="Receipt #" style={{ padding: '12px 15px' }}><code className="student-ledger-receipt-code">{rec.receipt_number}</code></td>
                                       <td data-label="Date" style={{ padding: '12px 15px', color: 'var(--text-secondary)' }}>{rec.payment_date}</td>
                                       <td data-label="Fee Item" style={{ padding: '12px 15px', fontWeight: '600', color: 'var(--text-primary)' }}>{rec.title}</td>
-                                      <td data-label="Amount Paid" style={{ padding: '12px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{rec.amount_paid.toLocaleString()}</td>
+                                      <td data-label="Amount Paid" style={{ padding: '12px 15px', textAlign: 'right', color: 'var(--success)', fontWeight: '700' }}>₦{Number(rec.amount_paid).toLocaleString()}</td>
                                       <td data-label="Logged By" style={{ padding: '12px 15px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{rec.logged_by_name || 'Staff'}</td>
                                       <td data-label="" style={{ padding: '12px 15px', textAlign: 'center' }} className="no-print">
                                         <button
@@ -6670,7 +6741,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                                               class_name: selectedStudentForHistory.class_name,
                                               true_amount_due: parentInvoice ? parentInvoice.amount_due : rec.amount_due,
                                               true_amount_paid: parentInvoice ? parentInvoice.amount_paid : rec.amount_paid,
-                                              status: parentInvoice ? (parentInvoice.amount_paid >= parentInvoice.amount_due ? 'paid' : 'partial') : (rec.amount_paid >= rec.amount_due ? 'paid' : 'partial')
+                                              status: parentInvoice ? (Number(parentInvoice.amount_paid) >= Number(parentInvoice.amount_due) ? 'paid' : 'partial') : (Number(rec.amount_paid) >= Number(rec.amount_due) ? 'paid' : 'partial')
                                             });
                                           }}
                                         >
@@ -6699,6 +6770,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
 
                 </div>
               )}
+              </div>
             </div>
           </div>
           </ModalPortal>
@@ -6708,8 +6780,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           MODAL: OFFICIAL PAYMENT RECEIPT
           ======================================================= */}
         {selectedReceipt && (
-          <ModalPortal>
-          <div className="modal-overlay" onClick={() => setSelectedReceipt(null)}>
+          <ModalPortal onClose={() => setSelectedReceipt(null)}>
+          <div className="modal-overlay modal-overlay--receipt" onClick={() => setSelectedReceipt(null)}>
             <div className="modal-content glass-panel receipt-modal" role="dialog" aria-modal="true" aria-label="Official Payment Receipt" style={{ maxWidth: '450px', backgroundColor: '#fff', color: '#000', padding: 0 }} onClick={(e) => e.stopPropagation()}>
               <div className="no-print" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%)', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'white' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: '700' }}>
@@ -6733,7 +6805,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.85rem', marginBottom: '20px' }}>
                   <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Receipt No:</span>
-                    <strong style={{ fontFamily: 'monospace' }}>{selectedReceipt.receipt_number || 'N/A'}</strong>
+                    <strong style={{ fontFamily: 'monospace', overflowWrap: 'anywhere', maxWidth: '75%' }}>{selectedReceipt.receipt_number || 'N/A'}</strong>
                   </div>
                   <div className="receipt-meta-row" style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#000' }}>Date:</span>
@@ -6817,9 +6889,10 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderTop: '1px solid #eee', gap: '10px' }} className="no-print receipt-modal__actions">
-                <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSelectedReceipt(null)}>Close</button>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderTop: '1px solid #eee', gap: '10px', flexWrap: 'wrap' }} className="no-print receipt-modal__actions">
+                <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={printPaymentReceipt}>Print Receipt</button>
                 <button className="btn btn-primary" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => exportPDF(receiptSlipRef, `receipt_${selectedReceipt?.receipt_number || 'slip'}.pdf`)}><Download size={16} /> Download PDF</button>
+                <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSelectedReceipt(null)}>Close</button>
               </div>
             </div>
           </div>
@@ -6849,7 +6922,7 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           const selectedStudentObj = students.find(s => Boolean(issueStudent) && s.admission_number === issueStudent);
 
           return (
-            <ModalPortal>
+            <ModalPortal onClose={() => !savingCard && setIssuingCard(null)}>
               <div className="modal-overlay" onClick={() => !savingCard && setIssuingCard(null)}>
                 <div
                   className="modal-content glass-panel issue-card-modal"
@@ -6995,8 +7068,8 @@ export default function AdminDashboard({ settings, fetchSettings, activeTab, sub
           );
         })()}
         {invoicePeriod && (
-          <ModalPortal>
-            <div className="modal-overlay" onClick={() => !savingPeriod && setInvoicePeriod(null)}>
+          <ModalPortal onClose={() => !savingPeriod && setInvoicePeriod(null)}>
+            <div className="modal-overlay modal-overlay--nested" onClick={() => !savingPeriod && setInvoicePeriod(null)}>
               <div className="modal-content glass-panel" role="dialog" aria-modal="true" aria-label="Invoice period" style={{ maxWidth: '460px', backgroundColor: 'var(--bg-surface)' }} onClick={e => e.stopPropagation()}>
                 <button type="button" className="modal-close" aria-label="Close invoice period modal" disabled={savingPeriod} onClick={() => setInvoicePeriod(null)}>✕</button>
                 <h3 style={{ margin: '0 0 8px 0', paddingRight: '36px' }}>Set invoice term/session</h3>

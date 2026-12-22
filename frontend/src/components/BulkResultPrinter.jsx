@@ -315,10 +315,11 @@ export default function BulkResultPrinter({ classes, sessions, currentTerm, curr
     return content;
   }
 
+  const closeBulkModal = onClose || onBack;
   return (
-    <ModalPortal>
-      <div className="modal-overlay">
-        <div className="modal-content glass-panel" style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
+    <ModalPortal onClose={closeBulkModal}>
+      <div className="modal-overlay" onClick={closeBulkModal}>
+        <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '1000px', backgroundColor: 'transparent', padding: 0 }}>
           {content}
         </div>
       </div>

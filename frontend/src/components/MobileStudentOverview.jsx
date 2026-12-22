@@ -1,3 +1,4 @@
+import ProfilePhoto from './ProfilePhoto';
 import React from 'react';
 import { Award, Calendar, CalendarCheck, ChevronRight, CreditCard, FileText, WalletCards } from 'lucide-react';
 import { resolvePhotoUrl } from '../utils/api';
@@ -23,7 +24,7 @@ export default function MobileStudentOverview({ user, settings, timetables, atte
             <span>{user.class_name || 'Class not assigned'} · {settings?.active_term || 'Current term'}</span>
           </div>
           {user.passport_photo ? (
-            <img src={resolvePhotoUrl(user.passport_photo)} alt="Student profile" />
+            <ProfilePhoto src={resolvePhotoUrl(user.passport_photo)} alt="Student profile" />
           ) : (
             <div className="mobile-student-overview__avatar">{user.full_name?.slice(0, 1) || 'S'}</div>
           )}

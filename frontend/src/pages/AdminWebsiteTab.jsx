@@ -513,7 +513,7 @@ export default function AdminWebsiteTab({ settings, fetchSettings }) {
 
       {/* ── EVENT MODAL ─────────────────────────────────────────────── */}
       {showEventModal && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setShowEventModal(false)}>
           <div className="modal-overlay" onClick={() => setShowEventModal(false)}>
             <div className="modal-content glass-panel" onClick={e => e.stopPropagation()} style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', width: '100%', maxWidth: '560px' }}>
               <div style={{ ...HERO_STYLE, margin: '0 0 20px 0', borderRadius: 'var(--radius-md)', padding: '16px 20px' }}>

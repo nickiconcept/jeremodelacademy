@@ -106,9 +106,9 @@ export default function ManageGraduatesModal({ onClose, classes, fetchStudents }
   };
 
   return (
-    <ModalPortal>
-      <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '900px', width: '90%', backgroundColor: 'var(--bg-surface)' }}>
+    <ModalPortal onClose={onClose}>
+      <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '900px', width: '90%', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close" onClick={onClose}>✕</button>
         
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '25px', paddingRight: '40px' }}>

@@ -1,3 +1,4 @@
+import ProfilePhoto from './ProfilePhoto';
 import React, { useState, useRef } from 'react';
 import api from '../utils/api';
 import SignaturePad from './SignaturePad';
@@ -61,9 +62,9 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
   };
 
   return (
-    <ModalPortal>
-      <div className="modal-overlay">
-      <div className="modal-content glass-panel" style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)' }}>
+    <ModalPortal onClose={onClose}>
+      <div className="modal-overlay" onClick={() => { if (!isEditing && !loading) onClose(); }}>
+      <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '850px', backgroundColor: 'var(--bg-surface)' }}>
         <button className="modal-close no-print" onClick={onClose} style={{ display: 'flex', alignItems: 'center' }}>
           <X size={20} />
         </button>
@@ -91,7 +92,7 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
             <div className="profile-modal__split" style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
               <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {teacher.passport_photo ? (
-                  <img src={teacher.passport_photo} alt="Teacher" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
+                  <ProfilePhoto src={teacher.passport_photo} alt="Teacher" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
                   <div style={{ width: '150px', height: '150px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: '2rem', color: '#94a3b8' }}>
                     🧑‍🏫
@@ -142,7 +143,7 @@ export default function TeacherProfileCard({ teacher, onClose, onUpdate }) {
             <form className="profile-modal__split" onSubmit={handleSave} style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
               <div className="profile-modal__avatar-col" style={{ flex: '0 0 200px', textAlign: 'center' }}>
                 {formData.passport_photo ? (
-                  <img src={formData.passport_photo} alt="Teacher" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
+                  <ProfilePhoto src={formData.passport_photo} alt="Teacher" style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '50%', border: '4px solid var(--primary-light)' }} />
                 ) : (
                   <div style={{ width: '150px', height: '150px', borderRadius: '50%', backgroundColor: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: '2rem', color: '#94a3b8' }}>🧑‍🏫</div>
                 )}

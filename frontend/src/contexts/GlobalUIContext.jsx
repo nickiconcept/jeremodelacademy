@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CircleCheck, AlertTriangle, Info, X, AlertCircle } from 'lucide-react';
+import ModalPortal from '../components/ModalPortal';
 
 const GlobalUIContext = createContext(null);
 
@@ -109,11 +110,13 @@ export const GlobalUIProvider = ({ children }) => {
 
       {/* Global Confirm Modal */}
       {confirmState.isOpen && (
-        <ConfirmModal 
-          options={confirmState.options} 
-          onConfirm={handleConfirm} 
-          onCancel={handleCancel} 
-        />
+        <ModalPortal onClose={handleCancel}>
+          <ConfirmModal 
+            options={confirmState.options} 
+            onConfirm={handleConfirm} 
+            onCancel={handleCancel} 
+          />
+        </ModalPortal>
       )}
     </GlobalUIContext.Provider>
   );
@@ -187,48 +190,55 @@ const ToastItem = ({ toast, onRemove }) => {
 const ConfirmModal = ({ options, onConfirm, onCancel }) => {
   const isDanger = options.type === 'danger';
   const isSuccess = options.type === 'success';
+  const cancelBtnRef = React.useRef(null);
+  const confirmBtnRef = React.useRef(null);
   
   const Icon = isDanger ? AlertTriangle : isSuccess ? CircleCheck : AlertCircle;
   const iconColor = isDanger ? 'var(--danger, #ef4444)' : isSuccess ? 'var(--success, #10b981)' : 'var(--primary, #3b82f6)';
   const iconBg = isDanger ? 'var(--danger-light, #fef2f2)' : isSuccess ? 'var(--success-light, #ecfdf5)' : 'var(--primary-light, #eff6ff)';
 
-  // Handle keyboard events (Esc to cancel, Enter to confirm)
+  // Move focus inside the dialog on mount without binding a global Enter shortcut.
   React.useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onCancel();
-      } else if (e.key === 'Enter') {
-        onConfirm();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCancel, onConfirm]);
+    const target = options.isAlert ? confirmBtnRef.current : cancelBtnRef.current;
+    target?.focus();
+  }, [options.isAlert]);
 
   return (
-    <div className="modal-overlay" style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100vh',
-      backgroundColor: 'rgba(15, 23, 42, 0.6)',
-      backdropFilter: 'blur(4px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 999999, // Ensure it is above everything
-      animation: 'modalFadeIn 0.2s ease-out forwards'
-    }}>
-      <div className="modal-content glass-panel confirm-modal" style={{
-        backgroundColor: 'var(--bg-surface, #ffffff)',
-        padding: '24px',
-        borderRadius: '16px',
-        maxWidth: '400px',
-        width: '90%',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-        animation: 'modalScaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards'
-      }}>
+    <div
+      className="modal-overlay"
+      onClick={onCancel}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'rgba(15, 23, 42, 0.6)',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 999999, // Ensure it is above everything
+        animation: 'modalFadeIn 0.2s ease-out forwards'
+      }}
+    >
+      <div
+        className="modal-content glass-panel confirm-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-modal-title"
+        aria-describedby="confirm-modal-message"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          backgroundColor: 'var(--bg-surface, #ffffff)',
+          padding: '24px',
+          borderRadius: '16px',
+          maxWidth: '400px',
+          width: '90%',
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+          animation: 'modalScaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+        }}
+      >
         
         <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
           <div style={{
@@ -245,7 +255,7 @@ const ConfirmModal = ({ options, onConfirm, onCancel }) => {
           </div>
 
           <div style={{ paddingTop: '4px' }}>
-            <h3 style={{
+            <h3 id="confirm-modal-title" style={{
               margin: '0 0 8px 0',
               fontSize: '1.25rem',
               fontWeight: '700',
@@ -253,7 +263,7 @@ const ConfirmModal = ({ options, onConfirm, onCancel }) => {
             }}>
               {options.title}
             </h3>
-            <p style={{
+            <p id="confirm-modal-message" style={{
               margin: 0,
               fontSize: '0.95rem',
               color: 'var(--text-secondary, #64748b)',
@@ -272,6 +282,8 @@ const ConfirmModal = ({ options, onConfirm, onCancel }) => {
         }}>
           {!options.isAlert && (
             <button
+              ref={cancelBtnRef}
+              type="button"
               onClick={onCancel}
               className="btn btn-secondary"
               style={{
@@ -284,6 +296,8 @@ const ConfirmModal = ({ options, onConfirm, onCancel }) => {
             </button>
           )}
           <button
+            ref={confirmBtnRef}
+            type="button"
             onClick={onConfirm}
             className={`btn ${isDanger ? 'btn-danger' : isSuccess ? 'btn-success' : 'btn-primary'}`}
             style={{
